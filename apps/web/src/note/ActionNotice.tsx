@@ -166,11 +166,7 @@ const isInteractive = (target: EventTarget | null) =>
   target instanceof Element &&
   target.closest("a, button, input, textarea, [role='button']") !== null;
 
-/**
- * 通知に流れるリアクション・リポスト。主役は「誰が何をしたか」で、対象のノートは
- * どちらの密度でも compact の枠で下に出す。`events` が 2 件以上なら、まとめた 1 行になる。
- */
-const ActionNotice: Component<{
+type ActionNoticeProps = {
   /** 新しい順。すべて同じノートへの同じ操作。 */
   events: readonly NostrEvent[];
   size: EventSize;
@@ -180,12 +176,20 @@ const ActionNotice: Component<{
    * 通知の対象は自分の投稿なので要らない。
    */
   gateMuted?: boolean;
-}> = (props) => {
-  const dispatch = useDispatch();
-  const target = () => {
-    const first = props.events[0];
-    return first ? actionTarget(first) : undefined;
-  };
+};
+
+const targetOf = (events: readonly NostrEvent[]) => {
+  const first = events[0];
+  return first ? actionTarget(first) : undefined;
+};
+
+/**
+ * リアクション・リポストの中身。外枠を持たないので、リポストの枠の中にもそのまま置ける。
+ * 主役は「誰が何をしたか」で、対象のノートはどちらの密度でも compact の枠で下に出す。
+ * `events` が 2 件以上なら、まとめた 1 行になる。
+ */
+export const ActionNoticeBody: Component<ActionNoticeProps> = (props) => {
+  const target = () => targetOf(props.events);
   const action = (): NotificationAction =>
     target()?.action ?? (props.events[0]?.kind === 7 ? "reaction" : "repost");
   const newest = () => new Date((props.events[0]?.created_at ?? 0) * 1000);
@@ -242,6 +246,58 @@ const ActionNotice: Component<{
   );
 
   return (
+    <>
+      <div ref={measure} class="flex min-w-0 items-center gap-2">
+        <span
+          class={`${icon()} shrink-0`}
+          classList={{
+            "size-5": props.size === "normal",
+            "size-3.5": props.size === "compact",
+          }}
+          aria-hidden="true"
+        />
+        <Show
+          when={props.size === "normal"}
+          fallback={
+            <>
+              <AvatarRow pubkeys={actors()} size="tiny" budget={budget()} />
+              <Summary events={props.events} action={action()} size="compact" />
+            </>
+          }
+        >
+          <Show
+            when={grouped()}
+            fallback={
+              <>
+                <Avatar pubkey={actors()[0] ?? ""} size="compact" />
+                <Summary
+                  events={props.events}
+                  action={action()}
+                  size="normal"
+                />
+              </>
+            }
+          >
+            <div class="min-w-0 flex-1">
+              <AvatarRow pubkeys={actors()} size="compact" budget={budget()} />
+            </div>
+          </Show>
+        </Show>
+        {time()}
+      </div>
+      <Show when={props.size === "normal" && grouped()}>
+        <Summary events={props.events} action={action()} size="normal" />
+      </Show>
+      {targetCard()}
+    </>
+  );
+};
+
+/** 通知やタイムラインに流れるリアクション・リポスト。押すと対象のスレッドを開く。 */
+const ActionNotice: Component<ActionNoticeProps> = (props) => {
+  const dispatch = useDispatch();
+  const target = () => targetOf(props.events);
+  return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- キーボードでスレッドを開く経路はまだ無い（押せるのはポインタだけ）
     <article
       class="flex flex-col bg-primary"
@@ -276,56 +332,7 @@ const ActionNotice: Component<{
           "gap-1.5 p-2": props.size === "compact",
         }}
       >
-        <div ref={measure} class="flex min-w-0 items-center gap-2">
-          <span
-            class={`${icon()} shrink-0`}
-            classList={{
-              "size-5": props.size === "normal",
-              "size-3.5": props.size === "compact",
-            }}
-            aria-hidden="true"
-          />
-          <Show
-            when={props.size === "normal"}
-            fallback={
-              <>
-                <AvatarRow pubkeys={actors()} size="tiny" budget={budget()} />
-                <Summary
-                  events={props.events}
-                  action={action()}
-                  size="compact"
-                />
-              </>
-            }
-          >
-            <Show
-              when={grouped()}
-              fallback={
-                <>
-                  <Avatar pubkey={actors()[0] ?? ""} size="compact" />
-                  <Summary
-                    events={props.events}
-                    action={action()}
-                    size="normal"
-                  />
-                </>
-              }
-            >
-              <div class="min-w-0 flex-1">
-                <AvatarRow
-                  pubkeys={actors()}
-                  size="compact"
-                  budget={budget()}
-                />
-              </div>
-            </Show>
-          </Show>
-          {time()}
-        </div>
-        <Show when={props.size === "normal" && grouped()}>
-          <Summary events={props.events} action={action()} size="normal" />
-        </Show>
-        {targetCard()}
+        <ActionNoticeBody {...props} />
       </div>
     </article>
   );

@@ -243,15 +243,10 @@
     "noDescription": "Streets can't show what's inside yet"
   },
   "kindName": {
-    "0": "Profile",
-    "7": "Reaction",
     "8": "Badge award",
     "9": "Chat message",
     "11": "Thread",
     "17": "Reaction to a website",
-    "40": "Channel creation",
-    "41": "Channel info update",
-    "42": "Channel message",
     "54": "Podcast episode",
     "64": "Chess game",
     "818": "Merge request",
