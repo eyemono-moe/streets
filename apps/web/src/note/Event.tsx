@@ -27,17 +27,22 @@ import { t, message } from "../i18n/locale";
 import FollowSetCard from "../lists/FollowSetCard";
 import ListSetCard from "../lists/ListSetCard";
 import PollBlock from "../poll/PollBlock";
-import ProfileRow from "../profile/ProfileRow";
+import ProfileRow, { ProfileSummary } from "../profile/ProfileRow";
 import { useReadLayer } from "../read-layer";
 import { useMutes } from "../settings/MuteMediator";
 import { UserStatusBadge } from "../status/UserStatusView";
 import { reportError } from "../telemetry";
 import { useDispatch } from "../ui-events";
 import ActionBar from "./ActionBar";
-import ActionNotice from "./ActionNotice";
+import ActionNotice, { ActionNoticeBody } from "./ActionNotice";
 import AuthorNames from "./AuthorNames";
 import Avatar from "./Avatar";
-import { ChannelCard, ChannelMessageCard } from "./ChannelEvents";
+import {
+  ChannelCard,
+  ChannelInfo,
+  ChannelMessage,
+  ChannelMessageCard,
+} from "./ChannelEvents";
 import { isOpaqueKind, isRenderedKind, type RenderedKind } from "./event-kinds";
 import { Frame, Notice } from "./EventFrame";
 import EventStamp from "./EventStamp";
@@ -400,6 +405,10 @@ const Profile: Component<ContentProps> = (props) => (
   <ProfileRow pubkey={props.event.pubkey} />
 );
 
+const ProfileInFrame: Component<ContentProps> = (props) => (
+  <ProfileSummary pubkey={props.event.pubkey} />
+);
+
 /** リアクションは通知と同じ形で描く。 */
 const Reaction: Component<ContentProps> = (props) => (
   <ActionNotice
@@ -409,17 +418,29 @@ const Reaction: Component<ContentProps> = (props) => (
   />
 );
 
+const ReactionInFrame: Component<ContentProps> = (props) => (
+  <ActionNoticeBody
+    events={[props.event]}
+    size={props.size}
+    expandMedia={props.expandMedia}
+  />
+);
+
 /**
  * `framed` は枠（押すとスレッドを開く・返信先を上に出す）の中で、`Row` に載せて描く。
  * リポストの中身もこちらで描く。`standalone` は枠ごと自分で描く。
+ * リポストはどの kind も包めるので、`standalone` も枠の中に置く中身（`inFrame`）を持つ。
  */
-type EventView = {
-  layout: "framed" | "standalone";
-  View: Component<ContentProps>;
-};
+type EventView =
+  | { layout: "framed"; View: Component<ContentProps> }
+  | {
+      layout: "standalone";
+      View: Component<ContentProps>;
+      inFrame: Component<ContentProps>;
+    };
 
 const EVENT_VIEWS: { [K in RenderedKind]: EventView } = {
-  0: { layout: "standalone", View: Profile },
+  0: { layout: "standalone", View: Profile, inFrame: ProfileInFrame },
   // 画像・動画の投稿（NIP-68・NIP-71）は、imeta の画像を添えた投稿と同じ形で描く。
   1: { layout: "framed", View: Note },
   20: { layout: "framed", View: Note },
@@ -428,11 +449,15 @@ const EVENT_VIEWS: { [K in RenderedKind]: EventView } = {
   1111: { layout: "framed", View: Note },
   6: { layout: "framed", View: Repost },
   16: { layout: "framed", View: Repost },
-  7: { layout: "standalone", View: Reaction },
+  7: { layout: "standalone", View: Reaction, inFrame: ReactionInFrame },
   // チャンネル（NIP-28）は、チャンネルとして見せて開けるようにする。
-  40: { layout: "standalone", View: ChannelCard },
-  41: { layout: "standalone", View: ChannelCard },
-  42: { layout: "standalone", View: ChannelMessageCard },
+  40: { layout: "standalone", View: ChannelCard, inFrame: ChannelInfo },
+  41: { layout: "standalone", View: ChannelCard, inFrame: ChannelInfo },
+  42: {
+    layout: "standalone",
+    View: ChannelMessageCard,
+    inFrame: ChannelMessage,
+  },
   1068: { layout: "framed", View: Poll },
   // リストは押すとメンバーのタイムラインを開く（開き先は columnForEvent）。
   30000: { layout: "framed", View: FollowSetCard },
@@ -448,10 +473,16 @@ const EVENT_VIEWS: { [K in RenderedKind]: EventView } = {
   39092: { layout: "framed", View: ListSetCard },
 };
 
-const viewFor = (kind: number, layout: EventView["layout"]) => {
+const standaloneView = (kind: number) => {
   if (!isRenderedKind(kind)) return undefined;
   const view = EVENT_VIEWS[kind];
-  return view.layout === layout ? view.View : undefined;
+  return view.layout === "standalone" ? view.View : undefined;
+};
+
+const framedView = (kind: number) => {
+  if (!isRenderedKind(kind)) return undefined;
+  const view = EVENT_VIEWS[kind];
+  return view.layout === "framed" ? view.View : view.inFrame;
 };
 
 /**
@@ -469,7 +500,7 @@ const EventContent: Component<ContentProps> = (props) => {
   useDeletionSync(() => props.event);
   return (
     <Show
-      when={viewFor(props.event.kind, "framed")}
+      when={framedView(props.event.kind)}
       fallback={<Unsupported {...props} />}
     >
       {(View) => <Dynamic component={View()} {...props} />}
@@ -507,7 +538,7 @@ const EventBody: Component<ContentProps> = (props) => {
 
   return (
     <Show
-      when={viewFor(props.event.kind, "standalone")}
+      when={standaloneView(props.event.kind)}
       fallback={
         <StandardEvent
           {...props}

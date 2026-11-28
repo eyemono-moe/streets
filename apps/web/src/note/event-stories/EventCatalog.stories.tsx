@@ -15,7 +15,15 @@ import clipUrl from "../../storybook/media-clip.mp4";
 import landscapeUrl from "../../storybook/media-landscape.svg?no-inline";
 import Event from "../Event";
 import { RENDERED_KINDS, type RenderedKind } from "../event-kinds";
-import { alice, bob, carol, plain, react, scene } from "./event-story";
+import {
+  alice,
+  bob,
+  carol,
+  genericRepost,
+  plain,
+  react,
+  scene,
+} from "./event-story";
 
 const absolute = (url: string) => new URL(url, location.href).href;
 const imeta = (url: string, mime: string) => [
@@ -163,8 +171,11 @@ const FALLBACKS: NostrEvent[] = [
   alice.event({ kind: 4, tags: [], content: "暗号文?iv=..." }),
 ];
 
-/** `quoted` は kind:1 の投稿に引用されたときの形。 */
-type CatalogView = "normal" | "compact" | "quoted";
+/**
+ * `quoted` は kind:1 の投稿に引用されたときの形。`reposted` は汎用リポスト（kind:16）に
+ * 包まれて流れてきたときの形。
+ */
+type CatalogView = "normal" | "compact" | "quoted" | "reposted";
 
 const Catalog: Component<{ events: NostrEvent[]; view: CatalogView }> = (
   props,
@@ -174,11 +185,21 @@ const Catalog: Component<{ events: NostrEvent[]; view: CatalogView }> = (
   const quotes = new Map(
     props.events.map((event) => [event, bob.quote(event, "引用した投稿。")]),
   );
+  const reposts = new Map(
+    props.events.map((event) => [event, genericRepost(carol, event, true)]),
+  );
+  const shown = (event: NostrEvent) =>
+    (props.view === "quoted"
+      ? quotes.get(event)
+      : props.view === "reposted"
+        ? reposts.get(event)
+        : undefined) ?? event;
   return (
     <EventSceneProvider
       scene={scene(
         ...props.events,
         ...quotes.values(),
+        ...reposts.values(),
         plain,
         fullArticle,
         channel,
@@ -194,9 +215,7 @@ const Catalog: Component<{ events: NostrEvent[]; view: CatalogView }> = (
                 kind:{event.kind} {kindName(event.kind, locale())}
               </h2>
               <Event
-                event={
-                  props.view === "quoted" ? (quotes.get(event) ?? event) : event
-                }
+                event={shown(event)}
                 size={props.view === "compact" ? "compact" : "normal"}
               />
             </section>
@@ -216,7 +235,7 @@ const meta = {
     events: { control: false },
     view: {
       control: "inline-radio",
-      options: ["normal", "compact", "quoted"],
+      options: ["normal", "compact", "quoted", "reposted"],
     },
   },
 } satisfies Meta<typeof Catalog>;
@@ -241,6 +260,11 @@ export const 表示できるもの_引用の中: Story = {
   args: { events: RENDERED, view: "quoted" },
 };
 
+/** 汎用リポスト（kind:16）に包まれて流れてきたときの形。単体と同じ中身を描く。 */
+export const 表示できるもの_リポストの中: Story = {
+  args: { events: RENDERED, view: "reposted" },
+};
+
 /** 専用の表示が無い kind。名前と説明だけを出すもの、番号だけのもの、何も出さないもの。 */
 export const 専用の表示が無いもの: Story = {
   args: { events: FALLBACKS },
@@ -252,4 +276,8 @@ export const 専用の表示が無いもの_高密度: Story = {
 
 export const 専用の表示が無いもの_引用の中: Story = {
   args: { events: FALLBACKS, view: "quoted" },
+};
+
+export const 専用の表示が無いもの_リポストの中: Story = {
+  args: { events: FALLBACKS, view: "reposted" },
 };
