@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { type NostrEvent, computeEventId } from "../../nostr/event";
 import type { RelaySubscriptionHandlers } from "../../relay/relay-connection";
 import {
+  NIP46_APPROVAL_TIMEOUT_MS,
   NIP46_RPC_TIMEOUT_MS,
   Nip46RpcError,
   createNip46Client,
@@ -109,6 +110,56 @@ describe("Nip46Client", () => {
     base.respond({ id: "not-the-request", result: "pong" });
     const rejected = expect(pending).rejects.toBeInstanceOf(Nip46RpcError);
     await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS);
+    await rejected;
+    vi.useRealTimers();
+  });
+
+  it("署名器が ping に答えている間は、署名の承認を待ち続ける", async () => {
+    vi.useFakeTimers();
+    const base = setup();
+    const signing = base.client.request("sign_event", ["{}"]);
+    const sign = base.request();
+    await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS);
+    const ping = base.request();
+    expect(ping.method).toBe("ping");
+    base.respond({ id: ping.id, result: "pong" });
+    await vi.advanceTimersByTimeAsync(NIP46_APPROVAL_TIMEOUT_MS / 2);
+    base.respond({ id: sign.id, result: "signed" });
+    await expect(signing).resolves.toBe("signed");
+    vi.useRealTimers();
+  });
+
+  it("署名の承認を待たせていると断る署名器も、生きているとみなして待つ", async () => {
+    vi.useFakeTimers();
+    const base = setup();
+    const signing = base.client.request("sign_event", ["{}"]);
+    const sign = base.request();
+    await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS);
+    base.respond({ id: base.request().id, error: "busy" });
+    await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS * 2);
+    base.respond({ id: sign.id, result: "signed" });
+    await expect(signing).resolves.toBe("signed");
+    vi.useRealTimers();
+  });
+
+  it("ping にも答えない署名器への署名は、承認の上限を待たずに失敗する", async () => {
+    vi.useFakeTimers();
+    const base = setup();
+    const signing = base.client.request("sign_event", ["{}"]);
+    const rejected = expect(signing).rejects.toBeInstanceOf(Nip46RpcError);
+    await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS * 2);
+    await rejected;
+    vi.useRealTimers();
+  });
+
+  it("答えている署名器でも、承認の上限を過ぎたら署名を諦める", async () => {
+    vi.useFakeTimers();
+    const base = setup();
+    const signing = base.client.request("sign_event", ["{}"]);
+    const rejected = expect(signing).rejects.toBeInstanceOf(Nip46RpcError);
+    await vi.advanceTimersByTimeAsync(NIP46_RPC_TIMEOUT_MS);
+    base.respond({ id: base.request().id, result: "pong" });
+    await vi.advanceTimersByTimeAsync(NIP46_APPROVAL_TIMEOUT_MS);
     await rejected;
     vi.useRealTimers();
   });

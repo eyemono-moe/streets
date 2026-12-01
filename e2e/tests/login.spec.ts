@@ -116,7 +116,10 @@ test("署名器が止まると、送れなかったことを知らせる", async
   await page.getByRole("button", { name: "投稿パネルを開く" }).click();
   await page.getByRole("textbox", { name: "ノートの本文" }).fill("届かない");
   await page.getByRole("button", { name: "投稿", exact: true }).click();
-  await expect(page.getByText(/送信に失敗しました/)).toBeVisible();
+  // 承認を待っているのではないと ping で確かめてから諦めるので、約 20 秒かかる。
+  await expect(page.getByText(/送信に失敗しました/)).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(page.getByRole("textbox", { name: "ノートの本文" })).toHaveValue(
     "届かない",
   );
