@@ -24,11 +24,16 @@ import { NIP46_REQUIRED_PERMISSIONS } from "./session-storage";
 
 /**
  * 署名器からの応答を待つリレー。署名器は URI に書いたリレーへ応答するので、
- * どちらかが落ちていても繋がるよう、よく使われるリレーを 2 本置く。
+ * 1 本が落ちていても繋がるよう、運営の違うリレーを並べる。kind:24133 を受け
+ * 取っても別の接続へ届けないリレー（relay.primal.net など）があるので、名の
+ * 知れた汎用リレーだからと選ばず、片方で購読しもう片方から送って届くかを
+ * 測って選ぶ。
  */
 export const NOSTRCONNECT_RELAYS: readonly RelayUrl[] = [
-  "wss://nos.lol/",
-  "wss://relay.primal.net/",
+  "wss://yabu.me/",
+  "wss://ephemeral.snowflare.cc/",
+  "wss://theforest.nostr1.com/",
+  "wss://offchain.pub/",
 ];
 
 /** 別の端末で QR を読み、署名器で承認するまでの猶予。 */
