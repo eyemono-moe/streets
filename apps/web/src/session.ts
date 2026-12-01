@@ -243,7 +243,11 @@ export const createSession = (
       pool,
       relays: options.nostrConnectRelays,
       resume,
-      metadata: { name: "Streets", url: location.origin },
+      metadata: {
+        name: "Streets",
+        url: location.origin,
+        image: new URL("/icon-192.png", location.origin).href,
+      },
       hooks,
     });
     pendingAttempt.write(saveNostrConnectAttempt(attempt.stored));

@@ -34,7 +34,7 @@ export const NOSTRCONNECT_RELAYS: readonly RelayUrl[] = [
 /** 別の端末で QR を読み、署名器で承認するまでの猶予。 */
 export const NOSTRCONNECT_TIMEOUT_MS = 10 * 60_000;
 
-export type ClientMetadata = { name: string; url: string };
+export type ClientMetadata = { name: string; url: string; image?: string };
 
 /**
  * 待っている 1 回分を、読み込み直しても同じ URI で待ち続けるための保存の形。
@@ -95,6 +95,15 @@ export const buildNostrConnectUri = (options: {
   params.set("perms", options.perms);
   params.set("name", options.metadata.name);
   params.set("url", options.metadata.url);
+  if (options.metadata.image !== undefined) {
+    params.set("image", options.metadata.image);
+  }
+  // 古い NIP-46 は名前と URL を `metadata` の JSON で受け取った。権限も入れられた
+  // が、長い権限の並びを 2 度載せると QR が細かくなり、読み取りにくくなる。
+  params.set(
+    "metadata",
+    JSON.stringify({ name: options.metadata.name, url: options.metadata.url }),
+  );
   return `nostrconnect://${options.clientPubkey}?${params}`;
 };
 
