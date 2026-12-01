@@ -138,6 +138,33 @@ describe("buildNostrConnectUri", () => {
     expect(uri.searchParams.get("name")).toBe("streets");
     expect(uri.searchParams.get("url")).toBe("https://streets.example");
   });
+
+  it("アイコンと、古い署名器が読む metadata の JSON も載せる", () => {
+    const uri = new URL(
+      buildNostrConnectUri({
+        clientPubkey: "a".repeat(64),
+        relays: ["wss://a.example/"],
+        secret: "s3cret",
+        perms: "sign_event:1,nip44_encrypt",
+        metadata: {
+          name: "streets",
+          url: "https://streets.example",
+          image: "https://streets.example/icon.png",
+        },
+      }),
+    );
+    // NIP-46: nostrconnect://<client-pubkey>?relay=...&secret=...&perms=...
+    // &name=...&url=...&image=...
+    expect(uri.searchParams.get("image")).toBe(
+      "https://streets.example/icon.png",
+    );
+    // 以前の NIP-46: metadata=<json metadata: {"name":"...", "url": "...",
+    // "description": "...", "perms": "..."}>
+    expect(JSON.parse(uri.searchParams.get("metadata") ?? "")).toEqual({
+      name: "streets",
+      url: "https://streets.example",
+    });
+  });
 });
 
 describe("startNostrConnect", () => {
