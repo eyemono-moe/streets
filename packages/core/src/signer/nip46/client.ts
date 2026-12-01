@@ -14,10 +14,17 @@ import { conversationKey, decryptNip44, encryptNip44 } from "./nip44";
 
 export const NIP46_KIND = 24_133;
 /**
- * 署名器の応答を待つ上限。署名器が止まっていると、この間ずっと保存や再読み込み
- * 後の復元が進まない。承認のページを出した（auth_url）ときは別に長く待つ。
+ * 承認を挟まない依頼（`ping`・`get_public_key` など）を待つ上限。署名器が止まって
+ * いると、この間ずっと再読み込み後の復元が進まない。承認のページを出した
+ * （auth_url）ときは別に長く待つ。
  */
 export const NIP46_RPC_TIMEOUT_MS = 10_000;
+/**
+ * 署名器が人に承認を求めうる依頼を待つ上限。Amber は許していない依頼を毎回、
+ * nokandro はプロフィール・フォロー・ミュート・リレー一覧の署名を最大 60 秒
+ * 確かめる。`NIP46_RPC_TIMEOUT_MS` で切ると、承認が間に合っても返事を捨てる。
+ */
+export const NIP46_APPROVAL_TIMEOUT_MS = 60_000;
 /**
  * 任意の問い合わせ（`switch_relays` など）を待つ上限。応えない署名器もあり、
  * 待ちすぎるとその間ログインが終わらない。
@@ -48,6 +55,7 @@ type Pending = {
   resolve: (result: string) => void;
   reject: (error: Error) => void;
   timer: Timer;
+  aliveCheck?: Timer;
   /** いまのソケットで送ったリレー。ソケットが切れたら外し、繋ぎ直したら送り直す。 */
   sentOn: Set<RelayUrl>;
   /** 送ったが断られたリレー。全部に断られたら待たずに失敗させる。 */
@@ -134,6 +142,22 @@ export type Nip46Client = {
   close(): void;
 };
 
+const waitsForApproval = (method: Nip46Method): boolean => {
+  switch (method) {
+    case "connect":
+    case "sign_event":
+    case "nip04_decrypt":
+    case "nip44_decrypt":
+    case "nip44_encrypt":
+      return true;
+    case "get_public_key":
+    case "logout":
+    case "ping":
+    case "switch_relays":
+      return false;
+  }
+};
+
 const createRequestId = (): string => bytesToHex(randomBytes(16));
 
 const signClientEvent = (
@@ -215,11 +239,17 @@ export const createNip46Client = (options: {
   let releaseLocal = options.pool.allowLocalRelays(currentRelays);
   let closed = false;
 
+  const drop = (id: string, request: Pending) => {
+    pending.delete(id);
+    clearTimer(request.timer);
+    if (request.aliveCheck !== undefined) clearTimer(request.aliveCheck);
+  };
+
   const settleTimeout = (id: string, timeoutMs: number): Timer =>
     setTimer(() => {
       const request = pending.get(id);
       if (!request) return;
-      pending.delete(id);
+      drop(id, request);
       request.reject(fail("remote signer response timed out", request.method));
     }, timeoutMs);
 
@@ -229,8 +259,7 @@ export const createNip46Client = (options: {
       if (pending.get(id) !== request || !request.sentOn.has(relay)) return;
       request.refusedBy.add(relay);
       if (!currentRelays.every((url) => request.refusedBy.has(url))) return;
-      pending.delete(id);
-      clearTimer(request.timer);
+      drop(id, request);
       request.reject(
         fail("request could not be sent to any relay", request.method),
       );
@@ -279,29 +308,27 @@ export const createNip46Client = (options: {
       try {
         url = new URL(response.error ?? "");
       } catch {
-        pending.delete(response.id);
-        clearTimer(request.timer);
+        drop(response.id, request);
         request.reject(
           fail("remote signer returned an invalid auth URL", request.method),
         );
         return;
       }
       if (url.protocol !== "https:") {
-        pending.delete(response.id);
-        clearTimer(request.timer);
+        drop(response.id, request);
         request.reject(
           fail("remote signer returned an invalid auth URL", request.method),
         );
         return;
       }
       clearTimer(request.timer);
+      if (request.aliveCheck !== undefined) clearTimer(request.aliveCheck);
       request.timer = settleTimeout(response.id, NIP46_AUTH_TIMEOUT_MS);
       options.hooks?.onAuthUrl?.(url, response.id);
       return;
     }
 
-    pending.delete(response.id);
-    clearTimer(request.timer);
+    drop(response.id, request);
     options.hooks?.onAuthUrl?.(undefined, response.id);
     if (response.error) {
       request.reject(
@@ -348,43 +375,79 @@ export const createNip46Client = (options: {
     throw new Nip46RpcError("connection budget exhausted for remote signer");
   }
 
+  const request: Nip46Client["request"] = (
+    method,
+    params = [],
+    requestOptions = {},
+  ) => {
+    if (closed) {
+      return Promise.reject(fail("NIP-46 client is closed", method));
+    }
+    const id = createRequestId();
+    const content = encryptNip44(JSON.stringify({ id, method, params }), key);
+    const event = signClientEvent(
+      options.clientSecret,
+      clientPubkey,
+      options.remoteSignerPubkey,
+      content,
+      now,
+    );
+
+    return new Promise<string>((resolve, reject) => {
+      const approval =
+        requestOptions.timeoutMs === undefined && waitsForApproval(method);
+      const entry: Pending = {
+        method,
+        event,
+        resolve,
+        reject,
+        timer: settleTimeout(
+          id,
+          requestOptions.timeoutMs ??
+            (approval ? NIP46_APPROVAL_TIMEOUT_MS : NIP46_RPC_TIMEOUT_MS),
+        ),
+        sentOn: new Set(),
+        refusedBy: new Set(),
+      };
+      // 繋ぐ前の署名器は、知らない相手の ping に答えないことがある。
+      if (approval && method !== "connect") {
+        entry.aliveCheck = setTimer(() => {
+          void signerAnswers().then((answers) => {
+            if (answers || pending.get(id) !== entry) return;
+            drop(id, entry);
+            entry.reject(fail("remote signer response timed out", method));
+          });
+        }, NIP46_RPC_TIMEOUT_MS);
+      }
+      pending.set(id, entry);
+      // 購読がまだ届いていないリレーへは、届いたとき（onLive）に送る。
+      for (const relay of currentRelays) {
+        if (live.has(relay)) send(id, entry, relay);
+      }
+    });
+  };
+
+  let probing: Promise<boolean> | undefined;
+  /**
+   * 承認を待たせうる依頼の返事が遅いとき、承認を待っているのか、署名器が
+   * 止まっているのかを ping で分ける。承認の上限まで一律に待つと、止まった
+   * 署名器への投稿が失敗を知らせるまで 1 分かかる。
+   */
+  const signerAnswers = (): Promise<boolean> => {
+    probing ??= request("ping")
+      .then(
+        () => true,
+        (error: unknown) => error instanceof Nip46SignerRefusedError,
+      )
+      .finally(() => {
+        probing = undefined;
+      });
+    return probing;
+  };
+
   return {
     clientPubkey,
-    request(method, params = [], requestOptions = {}) {
-      if (closed) {
-        return Promise.reject(fail("NIP-46 client is closed", method));
-      }
-      const id = createRequestId();
-      const content = encryptNip44(JSON.stringify({ id, method, params }), key);
-      const event = signClientEvent(
-        options.clientSecret,
-        clientPubkey,
-        options.remoteSignerPubkey,
-        content,
-        now,
-      );
-
-      return new Promise<string>((resolve, reject) => {
-        const timer = settleTimeout(
-          id,
-          requestOptions.timeoutMs ?? NIP46_RPC_TIMEOUT_MS,
-        );
-        const request: Pending = {
-          method,
-          event,
-          resolve,
-          reject,
-          timer,
-          sentOn: new Set(),
-          refusedBy: new Set(),
-        };
-        pending.set(id, request);
-        // 購読がまだ届いていないリレーへは、届いたとき（onLive）に送る。
-        for (const relay of currentRelays) {
-          if (live.has(relay)) send(id, request, relay);
-        }
-      });
-    },
+    request,
     switchRelays(relays) {
       if (closed) return false;
       const releaseNext = options.pool.allowLocalRelays(relays);
@@ -414,9 +477,8 @@ export const createNip46Client = (options: {
       subscriptions = [];
       releaseLocal();
       for (const [id, request] of pending) {
-        clearTimer(request.timer);
+        drop(id, request);
         request.reject(fail("NIP-46 client was closed", request.method));
-        pending.delete(id);
       }
     },
   };
