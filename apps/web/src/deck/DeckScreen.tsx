@@ -157,6 +157,7 @@ import { notifyError, notifyInfo, notifySaved, notifyWarning } from "../toast";
 import { tourSeen } from "../tour-setting";
 import { Mediates, type UiEvent } from "../ui-events";
 import { createSortable } from "../ui/sortable";
+import { setUserCardHover } from "../user-card-hover-setting";
 import { WELCOME_RELAYS } from "../welcome/welcome-relays";
 import { type WelcomeLogin, WelcomeProvider } from "../welcome/WelcomeColumn";
 import { trackReplaces } from "../write-progress";
@@ -1080,6 +1081,9 @@ const DeckScreen: Component<{
         return true;
       case "deck/set-column-stretch":
         setColumnStretch(event.on);
+        return true;
+      case "deck/set-user-card-hover":
+        setUserCardHover(event.on);
         return true;
       case "deck/set-default-reaction":
         savedNotice = t("deck.deckScreen.reactionSaved");
