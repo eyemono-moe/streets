@@ -231,7 +231,7 @@ const ActionNotice: Component<{
       {(current) => (
         <QuoteBox>
           <EventRefView
-            target={{ form: "id", id: current().targetId }}
+            target={current().target}
             size="compact"
             expandMedia={props.expandMedia}
             gateMuted={props.gateMuted}
@@ -260,8 +260,8 @@ const ActionNotice: Component<{
         }
         dispatch({
           type: "stack/open",
-          column: buildThreadColumn(current.targetId),
-          from: current.targetId,
+          column: buildThreadColumn(current.target.id),
+          from: current.target.id,
         });
       }}
     >

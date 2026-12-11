@@ -1,4 +1,5 @@
 import type { NostrEvent } from "../nostr/event";
+import type { IdRef } from "../nostr/event-refs";
 import { type ReactionContent, parseReaction } from "../nostr/reaction";
 import { repostTarget } from "../nostr/repost";
 import { zapSender } from "../zap/zap-receipt";
@@ -19,17 +20,18 @@ export type NotificationRow =
       events: NostrEvent[];
     };
 
-/** リアクション・リポストが何を指しているか。読めないものは undefined。 */
+/** リアクション・リポストが何を指しているか。読めないものは undefined。
+ *  対象はリレーヒントと作者を持ったまま返す（ID だけでは、いつものリレーに無い対象を取れない）。 */
 export const actionTarget = (
   event: NostrEvent,
-): { action: NotificationAction; targetId: string } | undefined => {
+): { action: NotificationAction; target: IdRef } | undefined => {
   if (event.kind === 7) {
-    const targetId = parseReaction(event)?.targetId;
-    return targetId ? { action: "reaction", targetId } : undefined;
+    const target = parseReaction(event)?.target;
+    return target ? { action: "reaction", target } : undefined;
   }
   if (event.kind === 6 || event.kind === 16) {
-    const targetId = repostTarget(event)?.id;
-    return targetId ? { action: "repost", targetId } : undefined;
+    const target = repostTarget(event);
+    return target ? { action: "repost", target } : undefined;
   }
   return undefined;
 };
@@ -81,13 +83,17 @@ export const notificationRows = (
     if (
       run &&
       run.action === action.action &&
-      run.targetId === action.targetId
+      run.targetId === action.target.id
     ) {
       run.events.push(event);
       continue;
     }
     flush();
-    run = { ...action, events: [event] };
+    run = {
+      action: action.action,
+      targetId: action.target.id,
+      events: [event],
+    };
   }
   flush();
   return rows;
@@ -121,13 +127,18 @@ export const actionRowsByTarget = (
       slots.push({ type: "event", event });
       continue;
     }
-    const key = `${action.action}:${action.targetId}`;
+    const key = `${action.action}:${action.target.id}`;
     const run = runs.get(key);
     if (run) {
       run.events.push(event);
       continue;
     }
-    const created = { type: "run" as const, ...action, events: [event] };
+    const created = {
+      type: "run" as const,
+      action: action.action,
+      targetId: action.target.id,
+      events: [event],
+    };
     runs.set(key, created);
     slots.push(created);
   }
