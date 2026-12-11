@@ -655,7 +655,7 @@
       "description": "In public chat columns, choose whether new messages appear at the very bottom or the very top. With \"Newest at the top\", the message box moves to the top too."
     },
     "userCardHover": {
-      "description": "When you hover over a name or avatar, shows that person's profile in a small card. When off, the card is not shown. Clicking still opens their column either way.",
+      "description": "When you hover over a user's name or avatar, shows their profile in a small card. When off, it is not shown.",
       "switch": "Show a profile card on hover"
     },
     "timeFormat": {
