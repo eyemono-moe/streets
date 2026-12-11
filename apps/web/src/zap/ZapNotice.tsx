@@ -31,10 +31,9 @@ const ZapNotice: Component<{
 }> = (props) => {
   const dispatch = useDispatch();
   // 宛先は並べる前に確かめてあるので、ここでは受領に書かれた宛先で読む。
-  const zap = () =>
-    parseZapReceipt(props.receipt, {
-      recipient: props.receipt.tags.find((tag) => tag[0] === "p")?.[1] ?? "",
-    });
+  const recipient = () =>
+    props.receipt.tags.find((tag) => tag[0] === "p")?.[1] ?? "";
+  const zap = () => parseZapReceipt(props.receipt, { recipient: recipient() });
   const at = () => new Date(props.receipt.created_at * 1000);
 
   return (
@@ -124,7 +123,12 @@ const ZapNotice: Component<{
               {(targetId) => (
                 <QuoteBox>
                   <EventRefView
-                    target={{ form: "id", id: targetId() }}
+                    // Zap された投稿の作者は宛先なので、見つからなければその人の書き込み先へ聞く。
+                    target={{
+                      form: "id",
+                      id: targetId(),
+                      pubkey: recipient(),
+                    }}
                     size="compact"
                     expandMedia={props.expandMedia}
                   />
