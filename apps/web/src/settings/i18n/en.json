@@ -196,6 +196,11 @@
       "description": "Choose whether new chat messages appear at the bottom or the top",
       "keywords": ["public chat", "channel", "new messages", "top", "bottom"]
     },
+    "userCardHover": {
+      "title": "Profile cards",
+      "description": "Show a profile card when you hover over a name or avatar",
+      "keywords": ["hover card", "profile", "popup"]
+    },
     "timeFormat": {
       "title": "Post time",
       "description": "Show post times as dates or as time ago",
@@ -649,6 +654,10 @@
       "newestFirst": "Newest at the top",
       "description": "In public chat columns, choose whether new messages appear at the very bottom or the very top. With \"Newest at the top\", the message box moves to the top too."
     },
+    "userCardHover": {
+      "description": "When you hover over a name or avatar, shows that person's profile in a small card. When off, the card is not shown. Clicking still opens their column either way.",
+      "switch": "Show a profile card on hover"
+    },
     "timeFormat": {
       "absolute": "Clock time",
       "relative": "Time ago",
@@ -677,7 +686,7 @@
       "description": "When on, columns placed side by side stretch to fill the width of the screen. You can set each column's width ratio to S, M, or L. If there are too many columns to fit, you can scroll sideways.",
       "switch": "Stretch columns to fill the screen width"
     },
-    "detailsSummary": "Chat order, loading display, and arranging the action bar",
+    "detailsSummary": "Chat order, profile cards, loading display, and arranging the action bar",
     "writeProgress": {
       "description": "When you save a post, like, or setting, shows at the bottom right whether it reached each relay it was sent to. When off, only shows when saving settings succeeds or fails.",
       "switch": "Show saving progress"

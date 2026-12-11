@@ -22,6 +22,7 @@ import {
   setUiContrast,
 } from "../theme";
 import { Mediates } from "../ui-events";
+import { setUserCardHover } from "../user-card-hover-setting";
 import { BlockedRelayMediator } from "./BlockedRelayMediator";
 import { MediaMediator } from "./MediaMediator";
 import { MuteMediator } from "./MuteMediator";
@@ -264,6 +265,9 @@ const Story = (props: Props) => {
                           return true;
                         case "deck/set-column-stretch":
                           setColumnStretch(event.on);
+                          return true;
+                        case "deck/set-user-card-hover":
+                          setUserCardHover(event.on);
                           return true;
                         case "deck/set-deck-layout":
                           setDeckLayout(event.layout);

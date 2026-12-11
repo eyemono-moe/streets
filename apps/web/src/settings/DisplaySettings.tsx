@@ -48,6 +48,7 @@ import {
   UI_CONTRAST_STEP,
   type UiContrast,
 } from "@streets/core/settings/ui-contrast";
+import { loadUserCardHover } from "@streets/core/settings/user-card-hover-setting";
 import { loadWriteProgress } from "@streets/core/settings/write-progress-setting";
 import { type Component, Show } from "solid-js";
 import { localePreference, messageOrText, t } from "../i18n/locale";
@@ -127,6 +128,8 @@ const DisplaySettings: Component<{
   chatOrder: ChatOrder;
   /** 投稿の時刻の見せ方（この端末の設定）。 */
   timeFormat: TimeFormat;
+  /** 名前やアイコンに触れたときに名刺を出すか（この端末の設定）。 */
+  userCardHover: boolean;
   /** カラムを画面の幅いっぱいに広げるか（この端末の設定）。 */
   columnStretch: boolean;
   /** アクション欄に出す操作（この端末の設定）。 */
@@ -154,6 +157,7 @@ const DisplaySettings: Component<{
   const initialWriteProgress = loadWriteProgress(null);
   const initialChatOrder = loadChatOrder(null);
   const initialTimeFormat = loadTimeFormat(null);
+  const initialUserCardHover = loadUserCardHover(null);
 
   return (
     <div class="flex flex-col gap-7">
@@ -448,6 +452,27 @@ const DisplaySettings: Component<{
             value={props.chatOrder}
             onChange={(order) =>
               dispatch({ type: "deck/set-chat-order", order })
+            }
+          />
+        </SettingsSection>
+
+        <SettingsSection
+          id="userCardHover"
+          scope="device"
+          changed={props.userCardHover !== initialUserCardHover}
+          onReset={() =>
+            dispatch({
+              type: "deck/set-user-card-hover",
+              on: initialUserCardHover,
+            })
+          }
+          description={t("settings.display.userCardHover.description")}
+        >
+          <Switch
+            label={t("settings.display.userCardHover.switch")}
+            checked={props.userCardHover}
+            onChange={(on) =>
+              dispatch({ type: "deck/set-user-card-hover", on })
             }
           />
         </SettingsSection>

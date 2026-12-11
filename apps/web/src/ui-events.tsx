@@ -274,6 +274,8 @@ export type DeckEvent =
   /** 数字キーでカラムを見せるか。この端末に保存する。 */
   | { type: "deck/set-column-digits"; on: boolean }
   | { type: "deck/set-column-stretch"; on: boolean }
+  /** 名前やアイコンに触れたときに名刺を出すか。この端末に保存する。 */
+  | { type: "deck/set-user-card-hover"; on: boolean }
   /** いいねボタンで送るリアクション。この端末に保存する。 */
   | { type: "deck/set-default-reaction"; input: ReactionInput }
   /** アクション欄に出す操作とメニューに入れる操作。この端末に保存する。 */
