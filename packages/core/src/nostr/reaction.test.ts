@@ -70,6 +70,34 @@ describe("parseReaction", () => {
     });
   });
 
+  it("emoji タグの 4 つ目にある絵文字セットを読む", () => {
+    // NIP-30: ["emoji", <shortcode>, <image-url>, <emoji-set-address>]
+    const parsed = parseReaction(
+      reaction({
+        tags: [
+          ["e", TARGET],
+          [
+            "emoji",
+            "hyves_banaan",
+            "https://relay.nyves.nl/8408b236b11fe5c764d139d37e670d5207b3825fe6396392799b02c4e6bd2ebf.gif",
+            "30030:9919981db5d9f59713bd717069212c32a19b55f2280a51e70c49c5b73da306b9:Hyves",
+          ],
+        ],
+        content: ":hyves_banaan:",
+      }),
+    );
+    expect(parsed?.content).toEqual({
+      type: "emoji",
+      name: "hyves_banaan",
+      url: "https://relay.nyves.nl/8408b236b11fe5c764d139d37e670d5207b3825fe6396392799b02c4e6bd2ebf.gif",
+      set: {
+        pubkey:
+          "9919981db5d9f59713bd717069212c32a19b55f2280a51e70c49c5b73da306b9",
+        identifier: "Hyves",
+      },
+    });
+  });
+
   it("emoji タグがあっても content が一致しなければ text", () => {
     // 捕まえる変異: content を見ずに emoji タグがあれば emoji にする —— `:smile:` 以外の本文で登録済みの画像が出てしまう
     const parsed = parseReaction(
@@ -206,6 +234,27 @@ describe("buildReaction", () => {
     expect(draft.content).toBe(":streetsparrot:");
     expect(draft.tags.filter((t) => t[0] === "emoji")).toEqual([
       ["emoji", "streetsparrot", "https://example.invalid/p.png"],
+    ]);
+  });
+
+  it("絵文字セットが分かれば、emoji タグの 4 つ目にその住所を入れる", () => {
+    // NIP-30: "`<emoji-set-address>` is an optional address pointer (`kind:pubkey:d-tag`)
+    // to the kind 30030 emoji set (NIP-51) the emoji belongs to."
+    const target = evt({ id: "1".repeat(64), pubkey: "9".repeat(64) });
+    const draft = buildReaction(target, {
+      type: "emoji",
+      shortcode: "streetsparrot",
+      url: "https://example.invalid/p.png",
+      set: { pubkey: "8".repeat(64), identifier: "birds" },
+    });
+    expect(draft.content).toBe(":streetsparrot:");
+    expect(draft.tags.filter((t) => t[0] === "emoji")).toEqual([
+      [
+        "emoji",
+        "streetsparrot",
+        "https://example.invalid/p.png",
+        `30030:${"8".repeat(64)}:birds`,
+      ],
     ]);
   });
 

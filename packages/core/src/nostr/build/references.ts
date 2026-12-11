@@ -4,11 +4,12 @@ import {
   parseEventAddress,
 } from "../address";
 import { parseContent } from "../content";
+import { type CustomEmoji, emojiTag } from "../emoji";
 import type { Nip19Ref } from "../nip19";
 import type { EventDraft } from "./draft";
 
-/** 自分の絵文字から、ショートコードの画像を引く。無ければ `undefined`。 */
-export type EmojiLookup = (shortcode: string) => string | undefined;
+/** 自分の絵文字から、ショートコードの絵文字を引く。無ければ `undefined`。 */
+export type EmojiLookup = (shortcode: string) => CustomEmoji | undefined;
 
 /** 本文に書かれた `:shortcode:`。NIP-30 の文字だけを拾う。 */
 const SHORTCODE_IN_TEXT = /:([A-Za-z0-9_-]+):/g;
@@ -99,7 +100,8 @@ const quotedAuthorOf = (tag: readonly string[]): string | undefined => {
  *   `p` で取るので、付けないと引用されたことに相手が気づけない。本文で `npub` /
  *   `nprofile` を直に書いた相手は、切っていても上の規則で付く
  * - 自分の絵文字にある `:shortcode:` に `emoji`（NIP-30）。無いものは付けない
- *   —— 付けないと、読む側では `:shortcode:` の文字のまま見える
+ *   —— 付けないと、読む側では `:shortcode:` の文字のまま見える。絵文字セットから
+ *   選んだものには、そのセットの住所も添える
  */
 export const withReferences = (
   draft: EventDraft,
@@ -128,8 +130,8 @@ export const withReferences = (
   if (options.emoji) {
     for (const shortcode of shortcodesIn([draft.content])) {
       if (tagged("emoji", shortcode)) continue;
-      const url = options.emoji(shortcode);
-      if (url !== undefined) tags.push(["emoji", shortcode, url]);
+      const emoji = options.emoji(shortcode);
+      if (emoji !== undefined) tags.push(emojiTag(emoji));
     }
   }
   return { ...draft, tags };
@@ -169,8 +171,8 @@ export const profileEmojiTags = (
       emojiTags.push(existing);
       continue;
     }
-    const url = emoji?.(shortcode);
-    if (url !== undefined) emojiTags.push(["emoji", shortcode, url]);
+    const found = emoji?.(shortcode);
+    if (found !== undefined) emojiTags.push(emojiTag(found));
   }
   return [...tags.filter((tag) => tag[0] !== "emoji"), ...emojiTags];
 };

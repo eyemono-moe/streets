@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
+import { emojiSetAddress, parseEmojiSetAddress } from "../nostr/emoji";
 import type { NostrEvent } from "../nostr/event";
 import {
   EMOJI_LIST_KIND,
   addEmoji,
   addEmojiSet,
-  emojiSetAddress,
   emojiShortcodeFromFileName,
   isEmojiShortcode,
   parseEmojiList,
-  parseEmojiSetAddress,
   removeEmoji,
   removeEmojiSet,
 } from "./emoji-list";

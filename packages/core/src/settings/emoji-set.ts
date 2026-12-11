@@ -1,10 +1,7 @@
 import { type Mutation, replaceTags } from "../nostr/build/draft";
+import { type CustomEmoji, EMOJI_SET_KIND, emojiTag } from "../nostr/emoji";
 import type { NostrEvent } from "../nostr/event";
-import {
-  type CustomEmoji,
-  EMOJI_SET_KIND,
-  parseCustomEmojis,
-} from "./emoji-list";
+import { parseCustomEmojis } from "./emoji-list";
 
 export type EmojiSet = {
   identifier: string;
@@ -43,9 +40,7 @@ export const parseEmojiSet = (
 export const setEmojiSetEmojis =
   (emojis: readonly CustomEmoji[]): Mutation =>
   (current) =>
-    replaceTags(current, EMOJI_SET_KIND, "emoji", () =>
-      emojis.map((emoji) => ["emoji", emoji.shortcode, emoji.url]),
-    );
+    replaceTags(current, EMOJI_SET_KIND, "emoji", () => emojis.map(emojiTag));
 
 /** 見出しに出す名前を変える。`d` は変えない —— 変えると別のセットになる。 */
 export const setEmojiSetTitle =

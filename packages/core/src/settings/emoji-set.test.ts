@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { EMOJI_SET_KIND } from "../nostr/emoji";
 import type { NostrEvent } from "../nostr/event";
-import { EMOJI_SET_KIND } from "./emoji-list";
 import {
   parseEmojiSet,
   setEmojiSetEmojis,

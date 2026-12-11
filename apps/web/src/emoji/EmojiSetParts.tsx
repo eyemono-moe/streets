@@ -1,4 +1,4 @@
-import type { CustomEmoji } from "@streets/core/settings/emoji-list";
+import type { CustomEmoji } from "@streets/core/nostr/emoji";
 import type { EmojiSet } from "@streets/core/settings/emoji-set";
 import { type Component, For, Show, createSignal } from "solid-js";
 import { plural, t } from "../i18n/locale";
