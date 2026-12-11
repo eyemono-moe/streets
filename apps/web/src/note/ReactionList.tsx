@@ -26,9 +26,17 @@ import { useDispatch } from "../ui-events";
 import { useEngagementChanges } from "./use-engagement-changes";
 import UserLink from "./UserLink";
 
+// 同じリアクションを重ねるときは、相手が添えた絵文字セットもそのまま送る。
 const inputOf = (content: ReactionContent): ReactionInput =>
   content.type === "emoji"
-    ? { type: "emoji", shortcode: content.name, url: content.url }
+    ? content.set
+      ? {
+          type: "emoji",
+          shortcode: content.name,
+          url: content.url,
+          set: content.set,
+        }
+      : { type: "emoji", shortcode: content.name, url: content.url }
     : content;
 
 const titleOf = (content: ReactionContent): string =>

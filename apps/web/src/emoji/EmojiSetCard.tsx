@@ -1,5 +1,5 @@
+import { emojiSetAddress } from "@streets/core/nostr/emoji";
 import type { NostrEvent } from "@streets/core/nostr/event";
-import { emojiSetAddress } from "@streets/core/settings/emoji-list";
 import { parseEmojiSet } from "@streets/core/settings/emoji-set";
 import { type Component, Show } from "solid-js";
 import { plural, t } from "../i18n/locale";

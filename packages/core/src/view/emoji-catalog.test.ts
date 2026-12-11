@@ -30,6 +30,23 @@ describe("customEmojiGroups", () => {
     ]);
   });
 
+  it("セットから来た絵文字は、そのセットを持つ。自分の絵文字は持たない", () => {
+    // 捕まえる変異: セットの住所を付け忘れる —— 送った emoji タグに 4 つ目が入らない
+    const groups = customEmojiGroups(list(["pika"], ["neko"]), [
+      set("neko", "ねこ", ["neko1"]),
+    ]);
+    expect(groups.map((group) => group.emojis)).toEqual([
+      [{ shortcode: "pika", url: "https://pika" }],
+      [
+        {
+          shortcode: "neko1",
+          url: "https://neko1",
+          set: { pubkey: PUBKEY, identifier: "neko" },
+        },
+      ],
+    ]);
+  });
+
   it("まだ届いていないセットは出さない", () => {
     // 捕まえる変異: 空の見出しを出す（読み込み中と空の区別が付かない）
     expect(customEmojiGroups(list([], ["neko"]), [])).toEqual([]);

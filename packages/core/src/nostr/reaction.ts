@@ -9,10 +9,14 @@
  * - 作者を `["p", pubkey, relay]` に入れる（"There SHOULD be a `p` tag"、"The `p` tags
  *   SHOULD include relay hints"）
  * - `content` の `+` と空文字は「いいね」
+ * - カスタム絵文字は `content` に `:shortcode:` を 1 つだけ置き、`emoji` タグを添える
+ *   （"The content can be set only one `:shortcode:`. And emoji tag should be one."）。
+ *   タグの形は NIP-30 で、`./emoji.ts` が組み立てる
  */
 import type { RelayUrl } from "../relay/relay-connection";
 import { addressOfEvent, formatEventAddress } from "./address";
 import type { EventDraft } from "./build/draft";
+import { type EmojiSetRef, emojiTag, parseEmojiTag } from "./emoji";
 import type { NostrEvent } from "./event";
 
 const REACTION_KIND = 7;
@@ -21,7 +25,7 @@ const HEX_64 = /^[0-9a-f]{64}$/;
 
 export type ReactionContent =
   | { type: "like" }
-  | { type: "emoji"; name: string; url: string }
+  | { type: "emoji"; name: string; url: string; set?: EmojiSetRef }
   | { type: "text"; content: string };
 
 export type ParsedReaction = {
@@ -45,14 +49,15 @@ const lastTagValue = (event: NostrEvent, name: string): string | undefined => {
 
 const emojiContent = (event: NostrEvent): ReactionContent | undefined => {
   for (const tag of event.tags) {
-    if (tag[0] !== "emoji") continue;
-    const name = tag[1];
-    const url = tag[2];
+    const emoji = parseEmojiTag(tag);
     // 本文が `:name:` そのものでなければ、この emoji タグは content が指す
     // ものではない (NIP-30 は本文中の複数ショートコードも許すが、
     // リアクションの content は 1 つのショートコードだけ)。
-    if (!name || !url || event.content !== `:${name}:`) continue;
-    return { type: "emoji", name, url };
+    if (!emoji || event.content !== `:${emoji.shortcode}:`) continue;
+    const { shortcode, url, set } = emoji;
+    return set
+      ? { type: "emoji", name: shortcode, url, set }
+      : { type: "emoji", name: shortcode, url };
   }
   return undefined;
 };
@@ -86,7 +91,7 @@ export const parseReaction = (
 export type ReactionInput =
   | { type: "like" }
   | { type: "text"; content: string }
-  | { type: "emoji"; shortcode: string; url: string };
+  | { type: "emoji"; shortcode: string; url: string; set?: EmojiSetRef };
 
 /**
  * NIP-25 のリアクション。`k` タグは NIP-25 上は MAY だが必ず入れる ——
@@ -107,7 +112,7 @@ export const buildReaction = (
     ["k", String(target.kind)],
   ];
   if (input.type === "emoji") {
-    tags.push(["emoji", input.shortcode, input.url]);
+    tags.push(emojiTag(input));
   }
   return {
     kind: 7,

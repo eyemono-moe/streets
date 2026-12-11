@@ -215,16 +215,17 @@
   {
     "nip": "30",
     "status": "対応",
-    "summary": "投稿・プロフィール・ステータスのカスタム絵文字、流れてきた絵文字セットの取り込み",
+    "summary": "投稿・プロフィール・ステータスのカスタム絵文字、流れてきた絵文字セットの取り込み。絵文字セットから選んだ絵文字には、そのセットの住所を emoji タグに添える",
     "kinds": [30030],
     "tags": ["emoji"],
     "paths": [
+      "packages/core/src/nostr/emoji.ts",
       "packages/core/src/nostr/content.ts",
       "packages/core/src/settings/emoji-set.ts",
       "apps/web/src/note/Event.tsx",
       "apps/web/src/emoji/EmojiSetCard.tsx"
     ],
-    "gap": ""
+    "gap": "受け取った絵文字に添えられた絵文字セットは、同じリアクションを重ねるときに引き継ぐだけで、投稿の絵文字からそのセットを開いたり自分の絵文字に足したりはできない"
   },
   {
     "nip": "31",

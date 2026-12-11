@@ -19,6 +19,16 @@ export const defaultReactionSchema = v.union([
     type: v.literal("emoji"),
     shortcode: v.pipe(v.string(), v.minLength(1)),
     url: v.pipe(v.string(), v.url()),
+    // 壊れた住所はタグに書けないので、絵文字は残してセットだけを捨てる。
+    set: v.fallback(
+      v.optional(
+        v.object({
+          pubkey: v.pipe(v.string(), v.minLength(1)),
+          identifier: v.pipe(v.string(), v.minLength(1)),
+        }),
+      ),
+      undefined,
+    ),
   }),
 ]);
 
@@ -39,5 +49,7 @@ export const saveDefaultReaction = (input: ReactionInput): string =>
 /** 送る形から、読み取り側が返す形へ。「済み」を突き合わせるのに使う。 */
 export const reactionContentOf = (input: ReactionInput): ReactionContent =>
   input.type === "emoji"
-    ? { type: "emoji", name: input.shortcode, url: input.url }
+    ? input.set
+      ? { type: "emoji", name: input.shortcode, url: input.url, set: input.set }
+      : { type: "emoji", name: input.shortcode, url: input.url }
     : input;

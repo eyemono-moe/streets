@@ -1,11 +1,13 @@
 import { Collapsible } from "@ark-ui/solid/collapsible";
 import { PRESETS, styleOfPreset } from "@streets/core/emoji-maker/style";
-import { encodeNaddr } from "@streets/core/nostr/nip19";
-import type { ReactionInput } from "@streets/core/nostr/reaction";
 import {
   type CustomEmoji,
   EMOJI_SET_KIND,
   type EmojiSetRef,
+} from "@streets/core/nostr/emoji";
+import { encodeNaddr } from "@streets/core/nostr/nip19";
+import type { ReactionInput } from "@streets/core/nostr/reaction";
+import {
   emojiShortcodeFromFileName,
   isEmojiShortcode,
 } from "@streets/core/settings/emoji-list";

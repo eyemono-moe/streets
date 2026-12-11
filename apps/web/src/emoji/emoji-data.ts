@@ -1,3 +1,4 @@
+import type { CustomEmoji } from "@streets/core/nostr/emoji";
 import type { UnicodeEmojiRow } from "../../emoji-data-plugin";
 import { t } from "../i18n/locale";
 
@@ -15,7 +16,7 @@ export type PickerEmoji =
       /** 英語のショートコード（Slack などと同じ綴り）。 */
       shortcodes: readonly string[];
     }
-  | { kind: "custom"; shortcode: string; url: string };
+  | ({ kind: "custom" } & CustomEmoji);
 
 export type PickerGroup = {
   id: string;
