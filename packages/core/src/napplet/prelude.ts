@@ -7,6 +7,16 @@
  * 呼び方の形は、napplet を作る側が使う `@napplet/shim`（napplet/web、2026-10）に合わせる。
  * 仕様の文章と食い違うところ（`relay.subscribe` がコールバックを引数で受けるなど）は、
  * 実際に配られている napplet が SDK の形で呼ぶので、SDK に従う。
+ *
+ * WebRTC の除去は NIP-5D（PR #2303、2026-12-09 版）に合わせる。
+ *
+ * > A shell that cannot, which includes every shell running in a web browser, MUST remove the
+ * > WebRTC constructors from the napplet's global object in the injected bootstrap, before any
+ * > napplet script runs. It removes every own property of the global object whose name begins
+ * > with `RTC`, and the vendor-prefixed aliases `webkitRTCPeerConnection`, `mozRTCPeerConnection`,
+ * > `webkitRTCSessionDescription`, `mozRTCSessionDescription`, `webkitRTCIceCandidate` and
+ * > `mozRTCIceCandidate`, redefining each as a non-writable, non-configurable property whose
+ * > value is `undefined`, so direct use fails and feature detection reports WebRTC as unavailable.
  */
 
 type Message = { type: string; [key: string]: unknown };
@@ -17,6 +27,27 @@ type Handler = (message: Message) => void;
  * 触れると、ビルドで名前が変わった先が iframe の中に無く、napplet が起動しない。
  */
 function installNapplet(domains: readonly string[]): void {
+  // CSP の `webrtc` 指令はブラウザが守らないことがあり、`connect-src` は RTCPeerConnection に
+  // 効かないので、CSP では止めずに napplet の場から消す。
+  const webrtc = [
+    ...Object.getOwnPropertyNames(window).filter((name) =>
+      name.startsWith("RTC"),
+    ),
+    "webkitRTCPeerConnection",
+    "mozRTCPeerConnection",
+    "webkitRTCSessionDescription",
+    "mozRTCSessionDescription",
+    "webkitRTCIceCandidate",
+    "mozRTCIceCandidate",
+  ];
+  for (const name of webrtc) {
+    Object.defineProperty(window, name, {
+      value: undefined,
+      writable: false,
+      configurable: false,
+    });
+  }
+
   const parent = window.parent;
   const post = (message: Message) => parent.postMessage(message, "*");
   let counter = 0;

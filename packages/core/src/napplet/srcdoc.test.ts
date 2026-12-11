@@ -165,6 +165,52 @@ describe("prepareNappletSrcdoc", () => {
 });
 
 describe("nappletPrelude", () => {
+  // NIP-5D（PR #2303、2026-12-09 版）:
+  // > A shell that cannot, which includes every shell running in a web browser, MUST remove the
+  // > WebRTC constructors from the napplet's global object in the injected bootstrap, before any
+  // > napplet script runs. It removes every own property of the global object whose name begins
+  // > with `RTC`, and the vendor-prefixed aliases `webkitRTCPeerConnection`, `mozRTCPeerConnection`,
+  // > `webkitRTCSessionDescription`, `mozRTCSessionDescription`, `webkitRTCIceCandidate` and
+  // > `mozRTCIceCandidate`, redefining each as a non-writable, non-configurable property whose
+  // > value is `undefined`, so direct use fails and feature detection reports WebRTC as unavailable.
+  it("napplet の場から RTC で始まるものとベンダー接頭辞の別名を消し、書き戻せなくする", () => {
+    const napplet = fakeNappletWindow();
+    const win = napplet.win as unknown as Record<string, unknown>;
+    class RTCPeerConnection {}
+    win.RTCPeerConnection = RTCPeerConnection;
+    win.RTCDataChannel = class {};
+    win.RTCIceCandidate = class {};
+    win.webkitRTCPeerConnection = RTCPeerConnection;
+    win.fetch = () => undefined;
+    // oxlint-disable-next-line no-implied-eval -- 本番でも文字列として iframe に入れるものを、そのまま動かして確かめる
+    new Function("window", nappletPrelude(["relay"]))(napplet.win);
+
+    for (const name of [
+      "RTCPeerConnection",
+      "RTCDataChannel",
+      "RTCIceCandidate",
+      "webkitRTCPeerConnection",
+      "mozRTCPeerConnection",
+      "webkitRTCSessionDescription",
+      "mozRTCSessionDescription",
+      "webkitRTCIceCandidate",
+      "mozRTCIceCandidate",
+    ]) {
+      const descriptor = Object.getOwnPropertyDescriptor(win, name);
+      expect(descriptor, name).toMatchObject({
+        value: undefined,
+        writable: false,
+        configurable: false,
+      });
+      // テストのファイルは strict なので、書けない欄へ代入すると例外になる。
+      expect(() => {
+        win[name] = RTCPeerConnection;
+      }, name).toThrow(TypeError);
+    }
+    expect(typeof win.fetch).toBe("function");
+    expect(napplet.win.napplet.relay).toBeTypeOf("object");
+  });
+
   it("書き込みの確認が 30 秒を超えても、承認後の結果を返す", async () => {
     vi.useFakeTimers();
     try {
