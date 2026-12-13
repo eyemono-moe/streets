@@ -24,6 +24,18 @@ pnpm workspace の 2 パッケージ。
 - PR の `Closes #N` は `main` へのマージで Issue を閉じる
 - **別の PR の変更に乗る PR は、`gh stack`（GitHub の stacked PR）で重ねる。** 宛先を手で前のブランチに向けた PR を作らない。作るのは `gh stack init` / `gh stack add`、出すのは `gh stack submit --auto`、マージは `gh stack merge <PR> --yes`。`gh pr merge` で下の PR のブランチを消すと、上の PR が閉じられる。互いに乗らない作業は、別の stack か、`main` 宛ての普通の PR にする
 
+## PR を出す
+
+本文の形は [.github/pull_request_template.md](./.github/pull_request_template.md)。
+
+- **PR の本文には、動作確認の手順と、その手順で確かめた結果の証跡（スクリーンショットか録画）を載せる。** レビューする側が、手順をなぞれば同じものを見られ、なぞらなくても画像で結果が分かるようにする
+- 手順には、前提（ログインしているか・どのアカウントやリレーか・変えておく設定）、操作の順、期待する結果を書く。PR ごとのプレビュー（`pr-<番号>` の URL と、その `/storybook/`。[docs/release.md](./docs/release.md)）で辿れる手順にする。ローカルリレーや `vp run seed:dev` が要るものは、そう書く
+- 証跡は、手順を辿った結果を撮る。開閉・スクロール・送信の流れのように動きで確かめるものは録画にする。直す前と後で見比べるものは、前後を並べる
+- 画面に出ない変更（core のロジック・CI など）も、確かめた結果が見えるものを撮る（devtools のパネル、`nak` で取り出したイベント、Actions のジョブの結果など）。`vp run verify` が通ったことは CI が示すので、証跡にしない
+- 文書だけの変更と、Dependabot の依存の更新は除く
+- 画像と動画は `gh pr edit <PR 番号> --attach './<名前>.png#<代替テキスト>'` で上げる（`gh pr create`・`gh pr comment` にも同じ `--attach` がある。動画は代替テキストを持たない）。本文に `![…](./<名前>.png)` と書いておくと、その参照が上げたファイルの URL に書き換わり、書いていなければ本文の末尾に足される。幅を決めたいときに使う `<img src="./<名前>.png" width="420">` は書き換わらず、画像は末尾に足される。足された `https://github.com/user-attachments/assets/…` の URL を `<img>` に入れ、末尾の分を消して本文を直す
+- `gh stack submit` には `--attach` が無いので、PR ができてから `gh pr edit` で付ける。画像や動画をリポジトリのブランチに push しない
+
 ## 何をどこに書くか
 
 | 置き場所 | 書くこと |
@@ -131,7 +143,7 @@ pnpm workspace の 2 パッケージ。
 - ストーリーはリレーや外のサーバーへ繋がない。外の答えで見た目が変わると、レビューする人ごとに違うものを見る。`apps/web/.storybook/offline-guard.ts` が `fetch` と `WebSocket` を手元に限って外へは例外にし、画像と動画は `.storybook/main.ts` の CSP が手元と `data:`・`blob:` に限る。リレーの情報（NIP-11）・NIP-05・リンクのカードは `EventScene` の `relayInfo`・`nip05`・`linkCards` で答えを渡し、画像や動画は `apps/web/src/storybook/` の見本を使う。部品が外の URL を組み立てるもの（YouTube のサムネイルなど）は、差し替える props を足す。読めない URL を見せたいときは実在しない `example.invalid` を使い、実在する `example.com` を使わない
 - メディアの URL を本文に入れるストーリーでは、import した fixture のパスを `new URL(asset, location.href).href` で絶対 URL にする。本文の URL パーサーは `http(s)` で始まるものだけを拾う
 - **見た目を変えたら、同じ PR で Storybook も更新する**。ストーリーが無い部品なら追加する。レビューする側が、アプリを立ち上げずに変更を見られる状態にしておく
-- **見た目を変えた PR には、確かめたストーリーのスクリーンショットを本文に貼る**。変えたストーリーと足した端の状態を、余白を切って撮る。画像は `gh pr edit <PR 番号> --attach './<名前>.png#<代替テキスト>'` で上げる（`gh pr create`・`gh pr comment` にも同じ `--attach` がある）。本文に `![…](./<名前>.png)` と書いておくと、その参照が上げた画像の URL に書き換わり、書いていなければ本文の末尾に足される。幅を決めたいときに使う `<img src="./<名前>.png" width="420">` は書き換わらず、画像は末尾に足される。足された `https://github.com/user-attachments/assets/…` の URL を `<img>` に入れ、末尾の分を消して本文を直す。`gh stack submit` には `--attach` が無いので、PR ができてから `gh pr edit` で付ける。画像をリポジトリのブランチに push しない。どのストーリーの画像かを添える
+- **見た目を変えた PR には、確かめたストーリーのスクリーンショットも本文に貼る**。変えたストーリーと足した端の状態を、余白を切って撮り、どのストーリーの画像かを添える。上げ方は「PR を出す」の節
 - ストーリーには普通の状態だけでなく、崩れやすい端（長い本文、空、取得中、読み込めなかった、プロフィールが無い、幅の狭いカラム）も並べる。手で試した端は、その場でストーリーとして残す
 - 読み取り層に繋がる画面は、見た目だけの部品を切り出してストーリーにする（例: `ThreadView` に対する `ThreadSpineView`）
 - 既存のテストがリファクタの邪魔になり、バグを捕まえていないなら、その場で消してよい
