@@ -9,6 +9,7 @@ import type {
   MuteVisibility,
 } from "@streets/core/moderation/mute-list";
 import type { MuteTarget } from "@streets/core/nostr/build/mute";
+import type { EmojiSetRef } from "@streets/core/nostr/emoji";
 import type { NostrEvent } from "@streets/core/nostr/event";
 import type { ItemVisibility } from "@streets/core/nostr/private-tags";
 import type { ReactionInput } from "@streets/core/nostr/reaction";
@@ -27,7 +28,6 @@ import type { ChatOrder } from "@streets/core/settings/chat-order-setting";
 import type { ColorScheme } from "@streets/core/settings/color-scheme";
 import type { ContentWarningMode } from "@streets/core/settings/content-warning-setting";
 import type { DeckLayout } from "@streets/core/settings/deck-layout-setting";
-import type { EmojiSetRef } from "@streets/core/settings/emoji-list";
 import type { ShortcutAction } from "@streets/core/settings/keymap";
 import type { LocalePreference } from "@streets/core/settings/locale-setting";
 import type { ProfileEditEvent } from "@streets/core/settings/profile-edit";

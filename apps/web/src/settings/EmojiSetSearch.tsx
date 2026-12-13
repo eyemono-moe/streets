@@ -1,5 +1,5 @@
+import { emojiSetAddress } from "@streets/core/nostr/emoji";
 import { EMOJI_SET_RELAYS } from "@streets/core/read/default-relays";
-import { emojiSetAddress } from "@streets/core/settings/emoji-list";
 import { parseEmojiSet } from "@streets/core/settings/emoji-set";
 import {
   EMOJI_SET_SEARCH_LIMIT,

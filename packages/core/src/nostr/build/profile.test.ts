@@ -80,7 +80,9 @@ describe("mergeProfile", () => {
       { name: "えいも:neko:" },
       {
         emoji: (shortcode) =>
-          shortcode === "neko" ? "https://e.example/neko.png" : undefined,
+          shortcode === "neko"
+            ? { shortcode, url: "https://e.example/neko.png" }
+            : undefined,
       },
     )(current);
     expect(draft.tags).toEqual([

@@ -1,10 +1,10 @@
 import type { Message } from "../i18n/message";
-import type {
-  CustomEmoji,
-  EmojiList,
-  EmojiSetRef,
-} from "../settings/emoji-list";
-import { emojiSetAddress } from "../settings/emoji-list";
+import {
+  type CustomEmoji,
+  type EmojiSetRef,
+  emojiSetAddress,
+} from "../nostr/emoji";
+import type { EmojiList } from "../settings/emoji-list";
 import type { EmojiSet } from "../settings/emoji-set";
 
 /** ピッカーに並べる 1 かたまり。見出しを付けて出す。 */
@@ -40,7 +40,7 @@ const setOf = (
 
 /**
  * 自分の絵文字を、見出し付きのかたまりに分ける。並びは kind:10030 に書かれた
- * 順（使う人が並べた順として扱う）。
+ * 順（使う人が並べた順として扱う）。セットから来た絵文字は、そのセットを `set` に持つ。
  *
  * まだ届いていないセットは出さない —— 中身の無い見出しだけが並ぶと、読み込み
  * 中なのか空なのか見分けが付かない。
@@ -64,7 +64,9 @@ export const customEmojiGroups = (
     groups.push({
       id: emojiSetAddress(ref),
       title: set.title,
-      emojis: dedupe(set.emojis),
+      // セットの中のタグが別のセットを指していても、選んだセットで上書きする。使う人が
+      // 入れているセットなら、受け取った人もその住所で同じセットを取りに行ける。
+      emojis: dedupe(set.emojis).map((emoji) => ({ ...emoji, set: ref })),
     });
   }
   return groups;

@@ -5,15 +5,24 @@ import {
   encodeNevent,
   encodeNprofile,
 } from "../nip19";
-import { profileEmojiTags, shortcodesIn, withReferences } from "./references";
+import {
+  type EmojiLookup,
+  profileEmojiTags,
+  shortcodesIn,
+  withReferences,
+} from "./references";
 
 const alice = "a".repeat(64);
 const bob = "b".repeat(64);
 const npub = (pubkey: string) => encodeBech32("npub", pubkey);
-const emoji = (shortcode: string) =>
-  ({ neko: "https://e.example/neko.png", inu: "https://e.example/inu.png" })[
-    shortcode
-  ];
+const urls: Record<string, string> = {
+  neko: "https://e.example/neko.png",
+  inu: "https://e.example/inu.png",
+};
+const emoji: EmojiLookup = (shortcode) => {
+  const url = urls[shortcode];
+  return url === undefined ? undefined : { shortcode, url };
+};
 
 describe("shortcodesIn", () => {
   it("出てきた順に重ねずに返す", () => {
@@ -162,6 +171,35 @@ describe("withReferences", () => {
       emoji,
     });
     expect(draft.tags).toEqual([
+      ["emoji", "neko", "https://e.example/neko.png"],
+    ]);
+  });
+
+  it("絵文字セットから選んだものには、セットの住所を 4 つ目に入れる", () => {
+    // NIP-30: ["emoji", <shortcode>, <image-url>, <emoji-set-address>]
+    // "`<emoji-set-address>` is an optional address pointer (`kind:pubkey:d-tag`)
+    // to the kind 30030 emoji set (NIP-51) the emoji belongs to."
+    const draft = withReferences(note(":ablobcatrainbow: :neko:"), {
+      emoji: (shortcode) =>
+        shortcode === "ablobcatrainbow"
+          ? {
+              shortcode,
+              url: "https://gleasonator.com/emoji/blobcat/ablobcatrainbow.png",
+              set: {
+                pubkey:
+                  "79c2cae114ea28a981e7559b4fe7854a473521a8d22a66bbab9fa248eb820ff6",
+                identifier: "blobcats",
+              },
+            }
+          : emoji(shortcode),
+    });
+    expect(draft.tags).toEqual([
+      [
+        "emoji",
+        "ablobcatrainbow",
+        "https://gleasonator.com/emoji/blobcat/ablobcatrainbow.png",
+        "30030:79c2cae114ea28a981e7559b4fe7854a473521a8d22a66bbab9fa248eb820ff6:blobcats",
+      ],
       ["emoji", "neko", "https://e.example/neko.png"],
     ]);
   });

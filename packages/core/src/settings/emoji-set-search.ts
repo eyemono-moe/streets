@@ -1,6 +1,6 @@
+import { EMOJI_SET_KIND, type EmojiSetRef } from "../nostr/emoji";
 import { decodeNip19, decodeNpub } from "../nostr/nip19";
 import type { RelayFilter } from "../relay/relay-connection";
-import { EMOJI_SET_KIND, type EmojiSetRef } from "./emoji-list";
 
 /**
  * 絵文字セットの探し方。打った言葉の形で決まる ——

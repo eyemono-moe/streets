@@ -1,3 +1,4 @@
+import { emojiTag } from "../emoji";
 import { USER_STATUS_KIND } from "../user-status";
 import type { EventDraft } from "./draft";
 import { type EmojiLookup, shortcodesIn } from "./references";
@@ -23,8 +24,8 @@ export const buildUserStatus = (input: UserStatusInput): EventDraft => {
   // `withReferences` は使わない。本文で指した人に `p` を付けると、NIP-38 では
   // 「このステータスのリンク先」と読まれてしまう。
   const emojiTags = shortcodesIn([content]).flatMap((shortcode) => {
-    const url = input.emoji?.(shortcode);
-    return url === undefined ? [] : [["emoji", shortcode, url]];
+    const emoji = input.emoji?.(shortcode);
+    return emoji === undefined ? [] : [emojiTag(emoji)];
   });
   return {
     kind: USER_STATUS_KIND,

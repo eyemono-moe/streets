@@ -17,7 +17,14 @@ import { rememberEmoji } from "./recent-emoji";
 export const reactionInputOf = (emoji: PickerEmoji): ReactionInput =>
   emoji.kind === "unicode"
     ? { type: "text", content: emoji.char }
-    : { type: "emoji", shortcode: emoji.shortcode, url: emoji.url };
+    : emoji.set
+      ? {
+          type: "emoji",
+          shortcode: emoji.shortcode,
+          url: emoji.url,
+          set: emoji.set,
+        }
+      : { type: "emoji", shortcode: emoji.shortcode, url: emoji.url };
 
 /**
  * リアクションに使う絵文字を選ぶ。選んだらそのまま送る —— 確認を挟むほどの

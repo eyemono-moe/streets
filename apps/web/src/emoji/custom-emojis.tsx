@@ -1,15 +1,17 @@
 import type { Mutation } from "@streets/core/nostr/build/draft";
 import type { EmojiLookup } from "@streets/core/nostr/build/references";
-import type { NostrEvent } from "@streets/core/nostr/event";
 import {
   type CustomEmoji,
-  EMOJI_LIST_KIND,
   EMOJI_SET_KIND,
-  type EmojiList,
   type EmojiSetRef,
+  emojiSetAddress,
+} from "@streets/core/nostr/emoji";
+import type { NostrEvent } from "@streets/core/nostr/event";
+import {
+  EMOJI_LIST_KIND,
+  type EmojiList,
   addEmoji,
   addEmojiSet,
-  emojiSetAddress,
   parseEmojiList,
   removeEmoji,
   removeEmojiSet,
@@ -197,14 +199,19 @@ export const CustomEmojisMediator: ParentComponent<{
    * よく使うに残っているもの）から引く。本文に入れて投稿したときに、画像の URL を付けるため。
    * リストやセットの同じ名前を先に使う。
    */
-  const lookup: EmojiLookup = (shortcode) =>
-    findCustomEmoji(catalog(), shortcode)?.url ??
-    made()[shortcode] ??
-    recentEmojis().flatMap((emoji) =>
-      emoji.kind === "custom" && emoji.shortcode === shortcode
-        ? [emoji.url]
-        : [],
-    )[0];
+  const lookup: EmojiLookup = (shortcode) => {
+    const found = findCustomEmoji(catalog(), shortcode);
+    if (found) return found;
+    const url = made()[shortcode];
+    if (url !== undefined) return { shortcode, url };
+    for (const emoji of recentEmojis()) {
+      if (emoji.kind === "custom" && emoji.shortcode === shortcode) {
+        const { kind: _, ...custom } = emoji;
+        return custom;
+      }
+    }
+    return undefined;
+  };
 
   const groups = createMemo<PickerGroup[]>(() =>
     catalog().map((group) => ({
@@ -212,8 +219,7 @@ export const CustomEmojisMediator: ParentComponent<{
       title: messageOrText(group.title),
       emojis: group.emojis.map((emoji) => ({
         kind: "custom" as const,
-        shortcode: emoji.shortcode,
-        url: emoji.url,
+        ...emoji,
       })),
     })),
   );
@@ -260,14 +266,13 @@ export const StaticCustomEmojis: ParentComponent<{
             title: messageOrText(group.title),
             emojis: group.emojis.map((emoji) => ({
               kind: "custom" as const,
-              shortcode: emoji.shortcode,
-              url: emoji.url,
+              ...emoji,
             })),
           })),
         list,
         sets: () => [],
         saving: () => false,
-        lookup: (shortcode) => findCustomEmoji(catalog(), shortcode)?.url,
+        lookup: (shortcode) => findCustomEmoji(catalog(), shortcode),
       }}
     >
       {props.children}

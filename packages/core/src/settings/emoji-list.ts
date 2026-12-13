@@ -4,6 +4,14 @@ import {
   removeTagValue,
   replaceTags,
 } from "../nostr/build/draft";
+import {
+  type CustomEmoji,
+  type EmojiSetRef,
+  emojiSetAddress,
+  emojiTag,
+  parseEmojiSetAddress,
+  parseEmojiTag,
+} from "../nostr/emoji";
 import type { NostrEvent } from "../nostr/event";
 
 /**
@@ -13,57 +21,19 @@ import type { NostrEvent } from "../nostr/event";
  */
 export const EMOJI_LIST_KIND = 10_030;
 
-/** 絵文字セット（NIP-30 の kind:30030）。 */
-export const EMOJI_SET_KIND = 30_030;
-
-export type CustomEmoji = {
-  /** `:shortcode:` の中身。同じ名前が複数あっても、ここでは落とさない。 */
-  shortcode: string;
-  url: string;
-};
-
-/** 参照している絵文字セット。実体は別のイベントなので、指す先だけを持つ。 */
-export type EmojiSetRef = {
-  pubkey: string;
-  identifier: string;
-};
-
 export type EmojiList = {
   emojis: CustomEmoji[];
   sets: EmojiSetRef[];
 };
 
-/** `30030:<pubkey>:<identifier>` の形。壊れていれば undefined。 */
-export const parseEmojiSetAddress = (
-  value: string | undefined,
-): EmojiSetRef | undefined => {
-  if (!value) return undefined;
-  const [kind, pubkey, ...rest] = value.split(":");
-  if (kind !== String(EMOJI_SET_KIND) || !pubkey) return undefined;
-  // identifier に `:` が入ることはあるので、3 つ目以降は繋ぎ直す。
-  const identifier = rest.join(":");
-  if (identifier === "") return undefined;
-  return { pubkey, identifier };
-};
-
-export const emojiSetAddress = (ref: EmojiSetRef): string =>
-  `${EMOJI_SET_KIND}:${ref.pubkey}:${ref.identifier}`;
-
-/** `emoji` タグ（NIP-30）。名前と URL が揃っているものだけを拾う。 */
+/** `emoji` タグ（NIP-30）を、書かれた順にすべて拾う。 */
 export const parseCustomEmojis = (
   event: NostrEvent | undefined,
-): CustomEmoji[] => {
-  if (!event) return [];
-  const emojis: CustomEmoji[] = [];
-  for (const tag of event.tags) {
-    if (tag[0] !== "emoji") continue;
-    const shortcode = tag[1];
-    const url = tag[2];
-    if (!shortcode || !url) continue;
-    emojis.push({ shortcode, url });
-  }
-  return emojis;
-};
+): CustomEmoji[] =>
+  (event?.tags ?? []).flatMap((tag) => {
+    const emoji = parseEmojiTag(tag);
+    return emoji ? [emoji] : [];
+  });
 
 /** kind:10030 を読む。並び順は書かれたまま（使う人が並べた順として扱う）。 */
 export const parseEmojiList = (event: NostrEvent | undefined): EmojiList => {
@@ -117,7 +87,7 @@ export const addEmoji =
   (emoji: CustomEmoji): Mutation =>
   (current) =>
     replaceTags(current, EMOJI_LIST_KIND, "emoji", (existing) => {
-      const tag = ["emoji", emoji.shortcode, emoji.url];
+      const tag = emojiTag(emoji);
       return existing.some((other) => other[1] === emoji.shortcode)
         ? existing.map((other) => (other[1] === emoji.shortcode ? tag : other))
         : [...existing, tag];

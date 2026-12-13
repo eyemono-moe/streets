@@ -130,7 +130,9 @@ describe("buildUserStatus", () => {
 
   it("自分の絵文字にある :shortcode: にだけ emoji タグを付ける", () => {
     const emoji = (shortcode: string) =>
-      shortcode === "party" ? "https://example.com/party.png" : undefined;
+      shortcode === "party"
+        ? { shortcode, url: "https://example.com/party.png" }
+        : undefined;
     expect(
       buildUserStatus({ content: ":party: :party: :unknown:", emoji }).tags,
     ).toEqual([
