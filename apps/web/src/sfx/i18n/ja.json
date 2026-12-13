@@ -1,0 +1,41 @@
+{
+  "song": {
+    "play": "再生",
+    "stop": "停止",
+    "tracks": {
+      "one": "{{ count }} トラック",
+      "other": "{{ count }} トラック"
+    },
+    "bpm": "BPM {{ bpm }}",
+    "loop": "ループ",
+    "time": "{{ elapsed }} / {{ total }}"
+  },
+  "pack": {
+    "sounds": {
+      "one": "{{ count }} 音",
+      "other": "{{ count }} 音"
+    },
+    "audition": "{{ name }} を試聴"
+  },
+  "wave": {
+    "square": "矩形波",
+    "triangle": "三角波",
+    "sine": "正弦波",
+    "sawtooth": "のこぎり波"
+  },
+  "soundName": {
+    "tab": "タブの切り替え",
+    "select": "投稿の選択",
+    "selectDown": "下の投稿を選ぶ",
+    "selectUp": "上の投稿を選ぶ",
+    "toggle": "切り替え",
+    "press": "投稿ボタンを押す",
+    "publish": "投稿できた",
+    "react": "リアクション",
+    "zap": "Zap",
+    "notify": "通知が届いた",
+    "error": "失敗"
+  },
+  "withdrawn": "作った人が取り下げました",
+  "invalid": "中身を読めないため、鳴らせません"
+}

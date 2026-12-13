@@ -28,6 +28,8 @@ import profileEn from "../profile/i18n/en.json";
 import profileJa from "../profile/i18n/ja.json";
 import settingsEn from "../settings/i18n/en.json";
 import settingsJa from "../settings/i18n/ja.json";
+import sfxEn from "../sfx/i18n/en.json";
+import sfxJa from "../sfx/i18n/ja.json";
 import shareEn from "../share/i18n/en.json";
 import shareJa from "../share/i18n/ja.json";
 import signalEn from "../signal/i18n/en.json";
@@ -61,6 +63,7 @@ export const ja = {
   poll: pollJa,
   profile: profileJa,
   settings: settingsJa,
+  sfx: sfxJa,
   share: shareJa,
   signal: signalJa,
   status: statusJa,
@@ -88,6 +91,7 @@ export const en: Messages = {
   poll: pollEn,
   profile: profileEn,
   settings: settingsEn,
+  sfx: sfxEn,
   share: shareEn,
   signal: signalEn,
   status: statusEn,

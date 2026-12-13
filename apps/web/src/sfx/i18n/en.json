@@ -1,0 +1,41 @@
+{
+  "song": {
+    "play": "Play",
+    "stop": "Stop",
+    "tracks": {
+      "one": "{{ count }} track",
+      "other": "{{ count }} tracks"
+    },
+    "bpm": "{{ bpm }} BPM",
+    "loop": "Loop",
+    "time": "{{ elapsed }} / {{ total }}"
+  },
+  "pack": {
+    "sounds": {
+      "one": "{{ count }} sound",
+      "other": "{{ count }} sounds"
+    },
+    "audition": "Preview {{ name }}"
+  },
+  "wave": {
+    "square": "Square",
+    "triangle": "Triangle",
+    "sine": "Sine",
+    "sawtooth": "Sawtooth"
+  },
+  "soundName": {
+    "tab": "Switching tabs",
+    "select": "Selecting a post",
+    "selectDown": "Selecting the next post",
+    "selectUp": "Selecting the previous post",
+    "toggle": "Toggling",
+    "press": "Pressing the post button",
+    "publish": "Post sent",
+    "react": "Reaction",
+    "zap": "Zap",
+    "notify": "Notification received",
+    "error": "Error"
+  },
+  "withdrawn": "Withdrawn by its creator",
+  "invalid": "Can't be played because its contents can't be read"
+}

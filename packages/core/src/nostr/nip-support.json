@@ -441,14 +441,18 @@
   {
     "nip": "78",
     "status": "対応",
-    "summary": "デッキ設定をアカウントに保存",
+    "summary": "デッキ設定をアカウントに保存。他のアプリのデータのうち、nokakoi の効果音パック・曲（d が sfx-pack/・sfx-song/）を試聴・再生できるカードで表示",
     "kinds": [30078],
     "tags": ["d"],
     "paths": [
       "packages/core/src/deck/deck.ts",
-      "packages/core/src/solid/create-nip78-document.ts"
+      "packages/core/src/solid/create-nip78-document.ts",
+      "packages/core/src/nostr/sfx.ts",
+      "packages/core/src/view/sfx-score.ts",
+      "apps/web/src/sfx/SfxCard.tsx",
+      "apps/web/src/sfx/sfx-player.ts"
     ],
-    "gap": ""
+    "gap": "効果音パックを Streets の操作音として当てること、投稿の sfx タグで著者の音を鳴らすことはしない"
   },
   {
     "nip": "88",

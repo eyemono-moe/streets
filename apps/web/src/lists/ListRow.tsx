@@ -43,9 +43,13 @@ const ListRow: ParentComponent<{
       }}
     >
       <div class="flex min-w-0 flex-col gap-0.5">
-        <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-1.5">
+        {/*
+          格子にすると、細いカラムで題名の列が 1 文字の幅まで縮み、縦に並んでしまう。
+          投稿の見出しと同じく題名に最低の幅を取らせ、入らなければ時刻を次の行へ送る。
+        */}
+        <div class="flex flex-wrap items-start gap-x-1.5">
           <span
-            class="c-primary break-anywhere font-600"
+            class="c-primary min-w-0 flex-[1_1_5rem] break-anywhere font-600"
             classList={{
               "text-body": props.size === "normal",
               "text-[14px]": props.size === "compact",
@@ -53,7 +57,9 @@ const ListRow: ParentComponent<{
           >
             {props.title}
           </span>
-          <EventStamp event={props.event} size={props.size} />
+          <div class="ml-auto flex min-w-0 items-start">
+            <EventStamp event={props.event} size={props.size} />
+          </div>
         </div>
         <span class="c-secondary flex min-w-0 items-center gap-1 text-caption">
           <Avatar pubkey={props.event.pubkey} size="tiny" static />
