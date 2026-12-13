@@ -27,6 +27,7 @@ import { timeFormat } from "../time-format-setting";
 import { Mediates, type UiEvent, useDispatch } from "../ui-events";
 import PagedDialog, { type DialogPage } from "../ui/PagedDialog";
 import SearchInput from "../ui/SearchInput";
+import { userCardHover } from "../user-card-hover-setting";
 import AccountSettings from "./AccountSettings";
 import DisplaySettings from "./DisplaySettings";
 import EmojiSettings from "./EmojiSettings";
@@ -235,6 +236,7 @@ const SettingsDialog: Component<{
           contentWarning={contentWarningMode()}
           chatOrder={chatOrder()}
           timeFormat={timeFormat()}
+          userCardHover={userCardHover()}
           deckLayout={props.deckLayout}
           swipeMode={props.swipeMode}
           columnStretch={props.columnStretch}
