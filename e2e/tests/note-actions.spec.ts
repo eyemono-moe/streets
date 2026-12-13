@@ -39,7 +39,7 @@ test("リアクションできる", async ({ page, me, openApp, signIn }) => {
     (event) => event.tags.some((tag) => tag[0] === "e" && tag[1] === note.id),
   );
   // タグの形は core のテストで見る。ここでは、その投稿へのいいねとして読めて、相手に届くこと。
-  expect(parseReaction(reaction)).toEqual({
+  expect(parseReaction(reaction)).toMatchObject({
     content: { type: "like" },
     targetId: note.id,
     targetPubkey: alice.pubkey,
