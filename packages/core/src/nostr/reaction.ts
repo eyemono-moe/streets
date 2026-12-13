@@ -14,6 +14,7 @@ import type { RelayUrl } from "../relay/relay-connection";
 import { addressOfEvent, formatEventAddress } from "./address";
 import type { EventDraft } from "./build/draft";
 import type { NostrEvent } from "./event";
+import { type IdRef, idRef, pubkeyOf } from "./event-refs";
 
 const REACTION_KIND = 7;
 /** NIP-01 の id / pubkey は 32 バイトの小文字 hex 表現である。 */
@@ -29,16 +30,18 @@ export type ParsedReaction = {
   targetId: string;
   /** NIP-25 の `p` は SHOULD。付けないクライアントが実在するので省略可能。 */
   targetPubkey?: string;
+  /** 対象を取りに行く先。`e` タグのリレーヒントと作者を持ち回る。 */
+  target: IdRef;
 };
 
 /** 同じ種類のタグのうち**最後**を返す。NIP-25 はスレッドの祖先を前に並べ、
  *  対象そのものを最後に置くと定めている。 */
-const lastTagValue = (event: NostrEvent, name: string): string | undefined => {
-  let found: string | undefined;
+const lastTag = (event: NostrEvent, name: string): string[] | undefined => {
+  let found: string[] | undefined;
   for (const tag of event.tags) {
     if (tag[0] !== name) continue;
     const value = tag[1];
-    if (value && HEX_64.test(value)) found = value;
+    if (value && HEX_64.test(value)) found = tag;
   }
   return found;
 };
@@ -65,8 +68,16 @@ export const parseReaction = (
   event: NostrEvent,
 ): ParsedReaction | undefined => {
   if (event.kind !== REACTION_KIND) return undefined;
-  const targetId = lastTagValue(event, "e");
-  if (!targetId) return undefined;
+  const eTag = lastTag(event, "e");
+  if (!eTag) return undefined;
+  const targetPubkey = lastTag(event, "p")?.[1];
+  const target = idRef(
+    eTag[1] ?? "",
+    eTag[2],
+    targetPubkey ?? pubkeyOf(eTag[3]),
+  );
+  if (!target) return undefined;
+  const targetId = target.id;
 
   const emoji = emojiContent(event);
   // 空文字は `+` と同じ (NIP-25)。ここを取り違えると、空のリアクションが
@@ -77,10 +88,9 @@ export const parseReaction = (
       ? { type: "like" }
       : { type: "text", content: event.content });
 
-  const targetPubkey = lastTagValue(event, "p");
   return targetPubkey
-    ? { content, targetId, targetPubkey }
-    : { content, targetId };
+    ? { content, targetId, targetPubkey, target }
+    : { content, targetId, target };
 };
 
 export type ReactionInput =

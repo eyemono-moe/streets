@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { NostrEvent } from "../nostr/event";
 import {
   actionRowsByTarget,
+  actionTarget,
   groupActors,
   groupReactionContents,
   notificationRows,
@@ -123,6 +124,36 @@ describe("notificationRows", () => {
       "event",
       "event",
     ]);
+  });
+});
+
+describe("actionTarget", () => {
+  const hint = "wss://relay.example/";
+
+  it("リアクションの対象を、e タグのリレーヒントと作者を持ったまま返す", () => {
+    // NIP-25: "The `e` and `a` tags SHOULD include relay and pubkey hints"
+    // 捕まえる変異: 対象を id だけに落とす —— ヒントのリレーにしか無い対象が「読み込めませんでした」になる
+    const liked = event(7, "1", [
+      ["e", noteA, hint, hex("f")],
+      ["p", hex("f"), hint],
+    ]);
+    expect(actionTarget(liked)).toEqual({
+      action: "reaction",
+      target: { form: "id", id: noteA, relay: hint, pubkey: hex("f") },
+    });
+  });
+
+  it("リポストの対象を、e タグのリレーヒントを持ったまま返す", () => {
+    // NIP-18: "The repost event MUST include an `e` tag with the `id` of the note that is being reposted. That tag MUST include a relay URL as its third entry"
+    // 捕まえる変異: 対象を id だけに落とす
+    const reposted = event(6, "1", [
+      ["e", noteA, hint],
+      ["p", hex("f")],
+    ]);
+    expect(actionTarget(reposted)).toEqual({
+      action: "repost",
+      target: { form: "id", id: noteA, relay: hint, pubkey: hex("f") },
+    });
   });
 });
 

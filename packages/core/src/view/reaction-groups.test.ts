@@ -9,14 +9,20 @@ import {
 
 const TARGET = "a".repeat(64);
 const entry = (pubkey: string, parsed: ParsedReaction) => ({ pubkey, parsed });
-const like: ParsedReaction = { content: { type: "like" }, targetId: TARGET };
+const like: ParsedReaction = {
+  content: { type: "like" },
+  targetId: TARGET,
+  target: { form: "id", id: TARGET },
+};
 const text = (content: string): ParsedReaction => ({
   content: { type: "text", content },
   targetId: TARGET,
+  target: { form: "id", id: TARGET },
 });
 const emoji = (name: string, url: string): ParsedReaction => ({
   content: { type: "emoji", name, url },
   targetId: TARGET,
+  target: { form: "id", id: TARGET },
 });
 
 describe("groupReactions", () => {

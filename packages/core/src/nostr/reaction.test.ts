@@ -122,6 +122,38 @@ describe("parseReaction", () => {
     expect(parsed?.targetPubkey).toBeUndefined();
   });
 
+  it("対象を取りに行く先として、e タグのリレーヒントと作者を持つ", () => {
+    // NIP-25: "The `e` and `a` tags SHOULD include relay and pubkey hints"。
+    // 例の make_like_event は `tags.append(["e", liked.id, hint, liked.pubkey])`、
+    // `tags.append(["p", liked.pubkey, hint])` と書く。
+    // 捕まえる変異: 対象を id だけで返す —— いつものリレーに無い対象が読み込めなくなる
+    const hint = "wss://relay.example/";
+    const parsed = parseReaction(
+      reaction({
+        tags: [
+          ["e", TARGET, hint, AUTHOR],
+          ["p", AUTHOR, hint],
+          ["k", "1"],
+        ],
+      }),
+    );
+    expect(parsed?.target).toEqual({
+      form: "id",
+      id: TARGET,
+      relay: hint,
+      pubkey: AUTHOR,
+    });
+  });
+
+  it("p タグが無ければ、e タグの作者を対象の作者として持つ", () => {
+    // NIP-01: `["e", <32-bytes lowercase hex of the id of another event>, <recommended relay URL, optional>, <32-bytes lowercase hex of the author's pubkey, optional>]`
+    // 捕まえる変異: 作者を p タグからしか取らない
+    const parsed = parseReaction(
+      reaction({ tags: [["e", TARGET, "", AUTHOR]] }),
+    );
+    expect(parsed?.target).toEqual({ form: "id", id: TARGET, pubkey: AUTHOR });
+  });
+
   it("e タグが無ければ undefined (例外を投げない)", () => {
     // 捕まえる変異: throw する。1 件の壊れたイベントでカラム全体が落ちる。
     expect(() => parseReaction(reaction({ tags: [] }))).not.toThrow();

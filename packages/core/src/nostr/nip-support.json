@@ -178,12 +178,14 @@
   {
     "nip": "25",
     "status": "対応",
-    "summary": "リアクションの読み書き。フォロー中の人のリアクションを流すカラム（みんなのアクティビティ）",
+    "summary": "リアクションの読み書き。フォロー中の人のリアクションを流すカラム（みんなのアクティビティ）。リアクションの対象は、タグのリレーと作者の書き込みリレーへ取りに行く",
     "kinds": [7],
     "tags": ["e", "a", "p", "k"],
     "paths": [
       "packages/core/src/nostr/reaction.ts",
-      "apps/web/src/columns/blocks/ActionFeed.tsx"
+      "packages/core/src/view/notification-rows.ts",
+      "apps/web/src/columns/blocks/ActionFeed.tsx",
+      "apps/web/src/note/ActionNotice.tsx"
     ],
     "gap": ""
   },
