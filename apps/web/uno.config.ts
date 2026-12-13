@@ -328,6 +328,9 @@ export default defineConfig({
       "stroke-diagram-node": "stroke-ui-4 dark:stroke-ui-5",
       "fill-badge": "fill-ui-3 dark:fill-ui-7",
       "fill-badge-mark": "fill-ui-5 dark:fill-ui-4",
+      // 曲のカードの小さなピアノロール。主旋律（1 本目）はアクセント色、ほかはこの色。
+      "fill-roll-note": "fill-ui-5 dark:fill-ui-4",
+      "stroke-roll-grid": "stroke-ui-2 dark:stroke-ui-7",
 
       // border color
       // 区切り線と入れ物の枠。背景に溶け込む程度まで抑える。

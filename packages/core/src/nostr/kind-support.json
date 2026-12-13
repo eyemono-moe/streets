@@ -259,9 +259,9 @@
   },
   {
     "kind": 30078,
-    "status": "内部利用",
-    "summary": "アプリの設定",
-    "summaryEn": "App settings"
+    "status": "表示対応",
+    "summary": "アプリのデータ（効果音パック・曲はカードで表示）",
+    "summaryEn": "App data (sound packs and songs shown as cards)"
   },
   {
     "kind": 30166,

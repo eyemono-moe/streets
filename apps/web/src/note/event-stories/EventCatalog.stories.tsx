@@ -139,6 +139,30 @@ const SAMPLES: { [K in RenderedKind]: NostrEvent } = {
       ["emoji", "neko2", emojiUrl],
     ],
   }),
+  30078: bob.event({
+    kind: 30_078,
+    tags: [
+      ["d", "sfx-pack/8bit-default"],
+      ["t", "nokakoi-sfx"],
+    ],
+    content: JSON.stringify({
+      version: 1,
+      title: "基本の 8-bit セット",
+      wave: "square",
+      volume: 0.06,
+      sounds: {
+        publish: [
+          [523.25, 0.045],
+          [659.25, 0.045],
+          [783.99, 0.09],
+        ],
+        zap: [
+          [987.77, 0.07],
+          [1318.51, 0.32],
+        ],
+      },
+    }),
+  }),
   39089: listSet(39_089, "Nostr をはじめた人へ", [
     ["p", alice.pubkey],
     ["p", carol.pubkey],

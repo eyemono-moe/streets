@@ -3,6 +3,7 @@ import { COMMENT_KIND } from "@streets/core/nostr/comment";
 import type { NostrEvent } from "@streets/core/nostr/event";
 import { type EventRef } from "@streets/core/nostr/event-refs";
 import { mediaPostTitle } from "@streets/core/nostr/media-post";
+import { parseSfxEvent } from "@streets/core/nostr/sfx";
 import {
   type CommentScope,
   commentScope,
@@ -30,6 +31,7 @@ import PollBlock from "../poll/PollBlock";
 import ProfileRow, { ProfileSummary } from "../profile/ProfileRow";
 import { useReadLayer } from "../read-layer";
 import { useMutes } from "../settings/MuteMediator";
+import SfxCard from "../sfx/SfxCard";
 import { UserStatusBadge } from "../status/UserStatusView";
 import { reportError } from "../telemetry";
 import { useDispatch } from "../ui-events";
@@ -378,6 +380,16 @@ const Unsupported: Component<ContentProps> = (props) => (
   </Row>
 );
 
+/**
+ * アプリのデータ（kind:30078）。中身はアプリごとに違うので、形を知っている
+ * nokakoi の効果音パック・曲だけをカードにし、ほかは描き方の無い kind と同じに出す。
+ */
+const AppData: Component<ContentProps> = (props) => (
+  <Show when={parseSfxEvent(props.event)} fallback={<Unsupported {...props} />}>
+    {(card) => <SfxCard event={props.event} size={props.size} card={card()} />}
+  </Show>
+);
+
 /** 問いは本文と同じ描き方にする（絵文字やリンクが入りうる）。 */
 const Poll: Component<ContentProps> = (props) => (
   <Row event={props.event} size={props.size} threadLine={props.threadLine}>
@@ -463,6 +475,7 @@ const EVENT_VIEWS: { [K in RenderedKind]: EventView } = {
   30000: { layout: "framed", View: FollowSetCard },
   30023: { layout: "framed", View: Article },
   30030: { layout: "framed", View: EmojiSetCard },
+  30078: { layout: "framed", View: AppData },
   30002: { layout: "framed", View: ListSetCard },
   30003: { layout: "framed", View: ListSetCard },
   30004: { layout: "framed", View: ListSetCard },
