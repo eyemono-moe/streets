@@ -24,17 +24,22 @@ import { NIP46_REQUIRED_PERMISSIONS } from "./session-storage";
 
 /**
  * 署名器からの応答を待つリレー。署名器は URI に書いたリレーへ応答するので、
- * どちらかが落ちていても繋がるよう、よく使われるリレーを 2 本置く。
+ * 1 本が落ちていても繋がるよう、運営の違うリレーを並べる。kind:24133 を受け
+ * 取っても別の接続へ届けないリレー（relay.primal.net など）があるので、名の
+ * 知れた汎用リレーだからと選ばず、片方で購読しもう片方から送って届くかを
+ * 測って選ぶ。
  */
 export const NOSTRCONNECT_RELAYS: readonly RelayUrl[] = [
-  "wss://nos.lol/",
-  "wss://relay.primal.net/",
+  "wss://yabu.me/",
+  "wss://ephemeral.snowflare.cc/",
+  "wss://theforest.nostr1.com/",
+  "wss://offchain.pub/",
 ];
 
 /** 別の端末で QR を読み、署名器で承認するまでの猶予。 */
 export const NOSTRCONNECT_TIMEOUT_MS = 10 * 60_000;
 
-export type ClientMetadata = { name: string; url: string };
+export type ClientMetadata = { name: string; url: string; image?: string };
 
 /**
  * 待っている 1 回分を、読み込み直しても同じ URI で待ち続けるための保存の形。
@@ -95,6 +100,15 @@ export const buildNostrConnectUri = (options: {
   params.set("perms", options.perms);
   params.set("name", options.metadata.name);
   params.set("url", options.metadata.url);
+  if (options.metadata.image !== undefined) {
+    params.set("image", options.metadata.image);
+  }
+  // 古い NIP-46 は名前と URL を `metadata` の JSON で受け取った。権限も入れられた
+  // が、長い権限の並びを 2 度載せると QR が細かくなり、読み取りにくくなる。
+  params.set(
+    "metadata",
+    JSON.stringify({ name: options.metadata.name, url: options.metadata.url }),
+  );
   return `nostrconnect://${options.clientPubkey}?${params}`;
 };
 
