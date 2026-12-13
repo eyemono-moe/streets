@@ -1,4 +1,8 @@
 import type { LinkCardMode } from "@streets/core/deck/deck";
+import {
+  addressOfEvent,
+  formatEventAddress,
+} from "@streets/core/nostr/address";
 import type { NostrEvent } from "@streets/core/nostr/event";
 import { encodeBech32 } from "@streets/core/nostr/nip19";
 import {
@@ -60,6 +64,28 @@ export const tokens = bob.note(
 );
 export const react = (author: StoryAuthor, input: ReactionInput) =>
   author.event(buildReaction(plain, input));
+
+/**
+ * 汎用リポスト（NIP-18 の kind:16）。住所を持つものは `a` タグでも指す。
+ * Streets が書けない kind のリポストも作れるよう、`buildRepost` を通さない。
+ */
+export const genericRepost = (
+  author: StoryAuthor,
+  target: NostrEvent,
+  embed: boolean,
+) => {
+  const address = addressOfEvent(target);
+  return author.event({
+    kind: 16,
+    tags: [
+      ["e", target.id, ""],
+      ...(address ? [["a", formatEventAddress(address), ""]] : []),
+      ["k", String(target.kind)],
+      ["p", target.pubkey],
+    ],
+    content: embed ? JSON.stringify(target) : "",
+  });
+};
 
 type Props = {
   event: NostrEvent;

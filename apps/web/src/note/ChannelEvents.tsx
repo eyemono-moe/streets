@@ -63,13 +63,14 @@ const useOpenChannel = () => {
     });
 };
 
+type ChannelProps = { event: NostrEvent; size: EventSize };
+
 /**
- * チャンネルそのもの（kind:40）と、その情報の書き換え（kind:41）。検索の結果などに
- * 出たときに、チャンネルとして見せて開けるようにする。
+ * チャンネルそのもの（kind:40）と、その情報の書き換え（kind:41）の中身。検索の結果などに
+ * 出たときに、チャンネルとして見せて開けるようにする。外枠を持たないので、リポストの
+ * 枠の中にもそのまま置ける。
  */
-export const ChannelCard: Component<{ event: NostrEvent; size: EventSize }> = (
-  props,
-) => {
+export const ChannelInfo: Component<ChannelProps> = (props) => {
   const open = useOpenChannel();
   const created = () =>
     props.event.kind === CHANNEL_CREATE_KIND
@@ -84,7 +85,7 @@ export const ChannelCard: Component<{ event: NostrEvent; size: EventSize }> = (
   );
   const channel = () => created() ?? updated();
   return (
-    <article class="flex flex-col gap-2 bg-primary p-3">
+    <>
       <Show when={props.event.kind !== CHANNEL_CREATE_KIND}>
         <p class="c-secondary flex min-w-0 items-center gap-1.5 text-caption">
           <span
@@ -129,25 +130,34 @@ export const ChannelCard: Component<{ event: NostrEvent; size: EventSize }> = (
           </div>
         )}
       </Show>
-    </article>
+    </>
   );
 };
 
-/**
- * チャンネルでの発言（kind:42）。どのチャンネルの発言かを上に出し、押すとその
- * チャンネルを開く。返信は kind:1 ではなくチャンネルの中で書くものなので、ここでは
- * 出さない（メニューにもアクション欄にも `onReply` を渡さない）。
- */
-export const ChannelMessageCard: Component<{
+export const ChannelCard: Component<ChannelProps> = (props) => (
+  <article class="flex flex-col gap-2 bg-primary p-3">
+    <ChannelInfo {...props} />
+  </article>
+);
+
+type ChannelMessageProps = {
   event: NostrEvent;
   size: EventSize;
   expandMedia?: boolean;
-}> = (props) => {
+};
+
+/**
+ * チャンネルでの発言（kind:42）の中身。どのチャンネルの発言かを上に出し、押すとその
+ * チャンネルを開く。返信は kind:1 ではなくチャンネルの中で書くものなので、ここでは
+ * 出さない（メニューにもアクション欄にも `onReply` を渡さない）。
+ * 外枠を持たないので、リポストの枠の中にもそのまま置ける。
+ */
+export const ChannelMessage: Component<ChannelMessageProps> = (props) => {
   const open = useOpenChannel();
   const channel = useChannel(() => channelOf(props.event));
   const date = () => new Date(props.event.created_at * 1000);
   return (
-    <article class="flex flex-col gap-2 bg-primary p-3">
+    <>
       <Show
         when={channel()}
         fallback={
@@ -204,6 +214,12 @@ export const ChannelMessageCard: Component<{
           </Show>
         </div>
       </div>
-    </article>
+    </>
   );
 };
+
+export const ChannelMessageCard: Component<ChannelMessageProps> = (props) => (
+  <article class="flex flex-col gap-2 bg-primary p-3">
+    <ChannelMessage {...props} />
+  </article>
+);

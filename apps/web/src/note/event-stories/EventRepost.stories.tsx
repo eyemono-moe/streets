@@ -1,8 +1,3 @@
-import {
-  addressOfEvent,
-  formatEventAddress,
-} from "@streets/core/nostr/address";
-import type { NostrEvent } from "@streets/core/nostr/event";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { fullArticle } from "../../article/story-articles";
 import {
@@ -10,6 +5,7 @@ import {
   bob,
   carol,
   eventStoryMeta,
+  genericRepost,
   plain,
   scene,
 } from "./event-story";
@@ -23,22 +19,8 @@ const repostOfLoading = carol.repost(loadingTarget);
 const { kind, tags } = carol.repost(plain);
 const bareRepost = carol.event({ kind, tags, content: "" });
 
-/** 汎用リポスト（NIP-18 の kind:16）。住所を持つものは `a` タグでも指す。 */
-const genericRepost = (target: NostrEvent, embed: boolean) => {
-  const address = addressOfEvent(target);
-  return carol.event({
-    kind: 16,
-    tags: [
-      ["e", target.id, ""],
-      ...(address ? [["a", formatEventAddress(address), ""]] : []),
-      ["k", String(target.kind)],
-      ["p", target.pubkey],
-    ],
-    content: embed ? JSON.stringify(target) : "",
-  });
-};
-const articleRepost = genericRepost(fullArticle, false);
-const embeddedArticleRepost = genericRepost(fullArticle, true);
+const articleRepost = genericRepost(carol, fullArticle, false);
+const embeddedArticleRepost = genericRepost(carol, fullArticle, true);
 
 const meta = {
   ...eventStoryMeta,
