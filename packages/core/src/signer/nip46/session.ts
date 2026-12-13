@@ -8,6 +8,7 @@ import {
   NIP46_OPTIONAL_RPC_TIMEOUT_MS,
   type Nip46Client,
   type Nip46ClientHooks,
+  Nip46SignerRefusedError,
   createNip46Client,
 } from "./client";
 import { createNip46Signer } from "./nip46-signer";
@@ -115,6 +116,35 @@ export const connectNip46 = async (options: {
   }
 };
 
+/**
+ * 保存したセッションの署名器が、まだ繋がっていて同じ人のままかを確かめる。
+ * 返すのはユーザーの公開鍵。
+ */
+export const resumeSession = async (
+  client: Pick<Nip46Client, "request">,
+  stored: StoredNip46SessionV3,
+): Promise<string> => {
+  try {
+    if ((await client.request("ping")) !== "pong") {
+      throw new Error("remote signer did not answer ping");
+    }
+  } catch (error) {
+    if (!(error instanceof Nip46SignerRefusedError)) throw error;
+    // 再起動して接続を忘れた署名器は ping を断る。connect は人に承認を
+    // 求め直しうるので、毎回は送らず、断られたときだけ繋ぎ直す。
+    await client.request("connect", [
+      stored.remoteSignerPubkey,
+      "",
+      stored.permissions,
+    ]);
+  }
+  const userPubkey = await client.request("get_public_key");
+  if (userPubkey !== stored.userPubkey) {
+    throw new Error("remote signer user changed");
+  }
+  return userPubkey;
+};
+
 export const restoreNip46 = async (options: {
   pool: ConnectionPool;
   stored: StoredNip46SessionV3;
@@ -129,13 +159,7 @@ export const restoreNip46 = async (options: {
     hooks: options.hooks,
   });
   try {
-    if ((await client.request("ping")) !== "pong") {
-      throw new Error("remote signer did not answer ping");
-    }
-    const userPubkey = await client.request("get_public_key");
-    if (userPubkey !== options.stored.userPubkey) {
-      throw new Error("remote signer user changed");
-    }
+    const userPubkey = await resumeSession(client, options.stored);
     return {
       client,
       signer: createNip46Signer(client, userPubkey, options.stored.permissions),
