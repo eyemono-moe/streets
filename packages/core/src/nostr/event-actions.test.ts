@@ -27,8 +27,17 @@ describe("canBookmark / canPin", () => {
     expect(canPin(of(1))).toBe(true);
   });
 
-  it("ブックマークは kind:42 以外を従来どおり入れ、ピン留めは kind:1 だけ", () => {
-    expect(canBookmark(of(30023))).toBe(true);
+  it("ピン留めは kind:1 だけ", () => {
+    expect(canPin(of(1068))).toBe(false);
     expect(canPin(of(30023))).toBe(false);
+  });
+
+  it("ブックマークは、書き換えられない kind を入れ、記事やリストは入れない", () => {
+    // NIP-51: Bookmarks (kind:10003) — "kind:1 notes" を "e"、"kind:30023 articles" を "a" で指す。
+    // 捕まえる変異: 記事やリストを `e` タグで入れる（書き直した版を指せない）
+    expect(canBookmark(of(1068))).toBe(true);
+    expect(canBookmark(of(20))).toBe(true);
+    expect(canBookmark(of(30023))).toBe(false);
+    expect(canBookmark(of(30000))).toBe(false);
   });
 });
