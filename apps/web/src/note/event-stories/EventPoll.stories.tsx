@@ -115,9 +115,32 @@ export const 長い選択肢: Story = {
   args: { event: longOptions, scene: scene(longOptions) },
 };
 
-/** 引用の中からは投票させず、途中の結果だけを見せる。 */
+/** 引用の中からは投票させない。投票前なので、途中の結果も見せない。 */
 export const 引用された投票: Story = {
   args: { event: quote, scene: scene(quote, lunch, ...lunchVotes) },
+};
+
+/** 引用の中でも、投票した後は結果を見せる。 */
+export const 投票した後に引用された投票: Story = {
+  args: {
+    event: quote,
+    scene: scene(quote, lunch, ...lunchVotes, answer(viewer, lunch, "opt1")),
+  },
+};
+
+/** 高密度のカラムからは投票させない。投票前なので、途中の結果も見せない。 */
+export const 高密度: Story = {
+  args: { event: lunch, scene: scene(lunch, ...lunchVotes), size: "compact" },
+};
+
+/** 高密度でも、締め切った後は結果を見せる。 */
+export const 高密度_締め切った後: Story = {
+  args: { event: closed, scene: scene(closed), size: "compact" },
+};
+
+export const 英語_高密度: Story = {
+  args: { event: lunch, scene: scene(lunch, ...lunchVotes), size: "compact" },
+  globals: { locale: "en" },
 };
 
 export const 投票に失敗する: Story = {

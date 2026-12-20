@@ -7,7 +7,8 @@
       "other": "{{ count }} 人が投票"
     },
     "multiple": "いくつでも",
-    "single": "1 つ選ぶ"
+    "single": "1 つ選ぶ",
+    "hidden": "投票すると結果が見えます"
   },
   "myVote": "あなたの票",
   "fallbackQuestion": "投票",
