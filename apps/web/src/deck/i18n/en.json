@@ -338,7 +338,9 @@
       "reposts": "Reposts",
       "reactions": "Reactions",
       "zaps": "Zaps",
-      "chats": "Channel messages"
+      "chats": "Channel messages",
+      "polls": "Polls",
+      "media": "Picture and video posts"
     },
     "delete": "Delete this column"
   },

@@ -372,7 +372,7 @@ const COLUMN_VIEWS: { [K in ColumnKind]: ColumnView<ColumnSourceOf<K>> } = {
               props.source.kinds,
               props.inputs.followees(),
               props.inputs.viewer,
-              { chats: columnShow(scope.column()).chats },
+              columnShow(scope.column()),
             )
           }
         />
@@ -401,10 +401,7 @@ const COLUMN_VIEWS: { [K in ColumnKind]: ColumnView<ColumnSourceOf<K>> } = {
               props.source.kinds,
               props.inputs.followees(),
               props.inputs.viewer,
-              {
-                chats: columnShow(scope.column()).chats,
-                until: props.source.until,
-              },
+              { ...columnShow(scope.column()), until: props.source.until },
             )
           }
           pagesNewer
@@ -562,9 +559,10 @@ const COLUMN_VIEWS: { [K in ColumnKind]: ColumnView<ColumnSourceOf<K>> } = {
                   <EventList
                     name="posts"
                     source={() =>
-                      userPostsSource(props.source.pubkey, {
-                        chats: columnShow(scope.column()).chats,
-                      })
+                      userPostsSource(
+                        props.source.pubkey,
+                        columnShow(scope.column()),
+                      )
                     }
                   />
                 ),

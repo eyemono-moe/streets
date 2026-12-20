@@ -78,6 +78,13 @@ export type ColumnShow = {
    * フォローしている人の発言、ユーザーのカラムではその人の発言。
    */
   chats: boolean;
+  /** 投票（NIP-88、kind:1068）。 */
+  polls: boolean;
+  /**
+   * 画像・動画の投稿（NIP-68 の kind:20、NIP-71 の kind:21・22）。画像を添えた
+   * kind:1 は含まない。
+   */
+  media: boolean;
 };
 
 /**
@@ -142,6 +149,8 @@ export const DEFAULT_COLUMN_SHOW: ColumnShow = {
   reactions: true,
   zaps: true,
   chats: true,
+  polls: true,
+  media: true,
 };
 
 /** 保存された値と既定値を合わせる。カラムを読む側はこれだけを見る。 */
@@ -277,6 +286,8 @@ const columnDefSchema = v.object({
       reactions: v.optional(v.boolean()),
       zaps: v.optional(v.boolean()),
       chats: v.optional(v.boolean()),
+      polls: v.optional(v.boolean()),
+      media: v.optional(v.boolean()),
     }),
   ),
 });

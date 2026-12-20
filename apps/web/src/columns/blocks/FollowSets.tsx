@@ -145,9 +145,7 @@ export const FollowSetTimeline: Component<{
     >
       <EventList
         source={() =>
-          followSetPostsSource(members(), {
-            chats: columnShow(scope.column()).chats,
-          })
+          followSetPostsSource(members(), columnShow(scope.column()))
         }
       />
     </Show>

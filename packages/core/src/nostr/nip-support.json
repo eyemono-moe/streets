@@ -402,7 +402,7 @@
   {
     "nip": "68",
     "status": "一部",
-    "summary": "画像の投稿を、添付画像つきの投稿と同じ形で表示。ユーザーのメディアのタブにも並べる",
+    "summary": "画像の投稿を、添付画像つきの投稿と同じ形で表示。ホーム・ユーザー・リストのカラムに流し（カラムごとに切れる）、ユーザーのメディアのタブにも並べる",
     "kinds": [20],
     "tags": ["title", "imeta"],
     "paths": [
@@ -426,7 +426,7 @@
   {
     "nip": "71",
     "status": "一部",
-    "summary": "動画・短い動画の投稿を表示。ユーザーのメディアのタブにも並べる",
+    "summary": "動画・短い動画の投稿を表示。ホーム・ユーザー・リストのカラムに流し（カラムごとに切れる）、ユーザーのメディアのタブにも並べる",
     "kinds": [21, 22],
     "tags": ["title", "imeta"],
     "paths": [
@@ -457,11 +457,12 @@
   {
     "nip": "88",
     "status": "一部",
-    "summary": "投票の表示・投票・集計",
+    "summary": "投票の表示・投票・集計。ホーム・ユーザー・リストのカラムに流す（カラムごとに切れる）",
     "kinds": [1018, 1068],
     "tags": ["option", "relay", "polltype", "endsAt", "e", "response"],
     "paths": [
       "packages/core/src/nostr/poll.ts",
+      "packages/core/src/deck/column-kinds.ts",
       "packages/core/src/read/poll-requests.ts",
       "apps/web/src/poll/PollView.tsx"
     ],

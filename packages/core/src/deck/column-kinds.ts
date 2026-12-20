@@ -2,6 +2,12 @@ import * as v from "valibot";
 import type { Message, MessageKey } from "../i18n/message";
 import { CHANNEL_MESSAGE_KIND } from "../nostr/channel";
 import { LONG_FORM_KIND } from "../nostr/long-form";
+import {
+  PICTURE_KIND,
+  SHORT_VIDEO_KIND,
+  VIDEO_KIND,
+} from "../nostr/media-post";
+import { POLL_KIND } from "../nostr/poll";
 import type { SectionStatus } from "../read/source";
 import type { RelayFilter, RelayUrl } from "../relay/relay-connection";
 import { parseSearchQuery } from "../search/query";
@@ -19,6 +25,39 @@ import type { ColumnDef, ColumnShow, MutedDisplay } from "./deck";
  * 保存済みのデッキと食い違い、旧形式のユーザーのカラムも移せなくなる。
  */
 export const TIMELINE_KINDS: readonly number[] = [1, 6];
+
+/**
+ * 「表示するもの」のうち、切っているときは取らない項目。描くときに間引くだけだと、
+ * 発言や画像の多い人がいるとき、描かないイベントでページが埋まる。並びが設定画面の並び。
+ */
+const FETCHED_FACETS = ["chats", "polls", "media"] as const;
+
+export type FetchedFacet = (typeof FETCHED_FACETS)[number];
+
+const FETCHED_FACET_KINDS: { readonly [F in FetchedFacet]: readonly number[] } =
+  {
+    chats: [CHANNEL_MESSAGE_KIND],
+    polls: [POLL_KIND],
+    media: [PICTURE_KIND, VIDEO_KIND, SHORT_VIDEO_KIND],
+  };
+
+/** 取るかどうかの選び。カラムの `columnShow` をそのまま渡せる。書いていない項目は取らない。 */
+export type FetchedShow = { readonly [F in FetchedFacet]?: boolean };
+
+/**
+ * 入れている項目の kind。保存した kinds には書かず、読むときに足す
+ * （`TIMELINE_KINDS` と同じ理由）。
+ */
+export const fetchedKinds = (show: FetchedShow): number[] =>
+  FETCHED_FACETS.flatMap((facet) =>
+    show[facet] ? FETCHED_FACET_KINDS[facet] : [],
+  );
+
+/** 時系列のカラムに流れうる kind。保存した kinds に、切り替えで取るものを足す。 */
+const timelineKinds = (kinds: readonly number[]): number[] => [
+  ...kinds,
+  ...fetchedKinds({ chats: true, polls: true, media: true }),
+];
 
 /**
  * 通知カラムが集める kind。kind:16 は、記事や動画など kind:1 以外へのリポスト。
@@ -223,10 +262,10 @@ type ColumnKindDef<S> = {
    */
   addressedToViewer?: boolean;
   /**
-   * チャンネルでの発言（kind:42）を「表示するもの」で入り切りできるか。チャンネルの
-   * カラムでは発言そのものが中身なので、切れるようにしない。
+   * 「表示するもの」で、取るかどうかごと入り切りできる項目。並びが設定画面の並びになる。
+   * チャンネルのカラムでは発言そのものが中身なので、`chats` を置かない。
    */
-  togglesChats?: boolean;
+  fetchedFacets?: readonly FetchedFacet[];
   /** ユーザーが行動できる異常だけを返す（診断値は含めない）。 */
   alerts?: (source: S, input: ColumnAlertInput) => ColumnAlert[];
   /**
@@ -353,18 +392,17 @@ const COLUMN_KINDS: { [K in ColumnKind]: ColumnKindDef<ColumnSourceOf<K>> } = {
   },
   followees: {
     title: () => ({ message: { key: "column.title.home" } }),
-    // チャンネルでの発言は保存した kinds に無く、「表示するもの」で入れたときに取る。
-    kinds: (source) => [...source.kinds, CHANNEL_MESSAGE_KIND],
+    kinds: (source) => timelineKinds(source.kinds),
     muted: "hide",
-    togglesChats: true,
+    fetchedFacets: FETCHED_FACETS,
     alerts: (_, input) => directReadUnreachable(input),
     needsAccount: true,
   },
   timeslip: {
     title: () => ({ message: { key: "column.title.timeslip" } }),
-    kinds: (source) => [...source.kinds, CHANNEL_MESSAGE_KIND],
+    kinds: (source) => timelineKinds(source.kinds),
     muted: "hide",
-    togglesChats: true,
+    fetchedFacets: FETCHED_FACETS,
     alerts: (_, input) => directReadUnreachable(input),
     needsAccount: true,
   },
@@ -382,7 +420,7 @@ const COLUMN_KINDS: { [K in ColumnKind]: ColumnKindDef<ColumnSourceOf<K>> } = {
     muted: "hide",
     needsAccount: true,
     addressedToViewer: true,
-    togglesChats: true,
+    fetchedFacets: ["chats"],
     alerts: (_, input) => {
       const { relayList, status } = input;
       const unreachable = status.incomplete?.unreachableRelays ?? 0;
@@ -440,9 +478,9 @@ const COLUMN_KINDS: { [K in ColumnKind]: ColumnKindDef<ColumnSourceOf<K>> } = {
   },
   user: {
     title: (source) => ({ person: source.pubkey }),
-    kinds: () => [...TIMELINE_KINDS, CHANNEL_MESSAGE_KIND],
+    kinds: () => timelineKinds(TIMELINE_KINDS),
     muted: "show",
-    togglesChats: true,
+    fetchedFacets: FETCHED_FACETS,
     alerts: (_, input): ColumnAlert[] => [
       ...directReadUnreachable(input),
       // 1 人を見るカラムでは、その人のリレー設定が無いと既定のリレーにしか行けない。
@@ -491,10 +529,10 @@ const COLUMN_KINDS: { [K in ColumnKind]: ColumnKindDef<ColumnSourceOf<K>> } = {
       followSet: { pubkey: source.pubkey, identifier: source.identifier },
       fallback: column.title,
     }),
-    kinds: () => [...TIMELINE_KINDS, CHANNEL_MESSAGE_KIND],
+    kinds: () => timelineKinds(TIMELINE_KINDS),
     // ホームと同じく、選んで集めた人の流れなのでミュートを効かせる。
     muted: "hide",
-    togglesChats: true,
+    fetchedFacets: FETCHED_FACETS,
     alerts: (_, input) => directReadUnreachable(input),
   },
   "follow-set-info": {
@@ -549,9 +587,7 @@ export const columnFacets = (column: ColumnDef): ColumnFacet[] => {
   if (has(7)) facets.push("reactions");
   // Zap は誰かの通知にしか流れない（kind を決められないカラムにも出さない）。
   if (kinds?.includes(9735)) facets.push("zaps");
-  if (kind.togglesChats && kinds?.includes(CHANNEL_MESSAGE_KIND)) {
-    facets.push("chats");
-  }
+  facets.push(...(kind.fetchedFacets ?? []));
   return facets;
 };
 

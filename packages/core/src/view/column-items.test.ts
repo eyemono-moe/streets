@@ -174,3 +174,45 @@ describe("visibleColumnItems（チャンネル）", () => {
     ).toEqual([note, chat]);
   });
 });
+
+describe("visibleColumnItems（投票・画像と動画の投稿）", () => {
+  const poll = event(1068);
+  const picture = event(20);
+  const video = event(21);
+  const shortVideo = event(22);
+  const items = [note, poll, picture, video, shortVideo];
+  const facets: ColumnFacet[] = ["replies", "polls", "media"];
+
+  it("polls を切ると投票だけを落とす", () => {
+    // 捕まえる変異: 投票を落とさない / 画像の投稿まで落とす
+    expect(
+      visibleColumnItems(
+        items,
+        { ...DEFAULT_COLUMN_SHOW, polls: false },
+        facets,
+      ),
+    ).toEqual([note, picture, video, shortVideo]);
+  });
+
+  it("media を切ると画像・動画の投稿だけを落とし、画像を添えた投稿は残す", () => {
+    // 捕まえる変異: kind:21・22 を残す / kind:1 まで落とす
+    expect(
+      visibleColumnItems(
+        items,
+        { ...DEFAULT_COLUMN_SHOW, media: false },
+        facets,
+      ),
+    ).toEqual([note, poll]);
+  });
+
+  it("項目を持たないカラムでは、切ってあっても落とさない", () => {
+    // 捕まえる変異: 検索のように切り替えを出さないカラムで、保存された値が効く
+    expect(
+      visibleColumnItems(
+        items,
+        { ...DEFAULT_COLUMN_SHOW, polls: false, media: false },
+        ["replies"],
+      ),
+    ).toEqual(items);
+  });
+});

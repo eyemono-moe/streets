@@ -23,6 +23,8 @@ import type { RelayListState } from "../settings/relay-list-state";
 import {
   type ColumnSourceOf,
   FOLLOWEES_ACTIVITY_KINDS,
+  type FetchedShow,
+  fetchedKinds,
   NOTIFICATION_KINDS,
   TIMELINE_KINDS,
 } from "./column-kinds";
@@ -68,21 +70,12 @@ export const followeesSource = (
   kinds: readonly number[],
   followees: readonly string[],
   viewer: string,
-  /**
-   * チャンネルでの発言（kind:42）も取る。ほかの「表示するもの」と違い、切っている
-   * ときは取らない —— 発言の多い人がいると、描かない発言でページが埋まる。
-   */
-  options: { chats?: boolean; until?: number } = {},
+  options: FetchedShow & { until?: number } = {},
 ): NostrSource => ({
   type: "nostr",
   filters: [
     {
-      kinds: [
-        ...new Set([
-          ...withReadKinds(kinds),
-          ...(options.chats ? [CHANNEL_MESSAGE_KIND] : []),
-        ]),
-      ],
+      kinds: [...new Set([...withReadKinds(kinds), ...fetchedKinds(options)])],
       authors: [...new Set([...followees, viewer])],
       ...(options.until === undefined ? {} : { until: options.until }),
     },
@@ -168,16 +161,12 @@ export const activitySource = (target: string): NostrSource => ({
 
 export const userPostsSource = (
   pubkey: string,
-  /** チャンネルでの発言（kind:42）も取る。切っているときに取らない理由はホームと同じ。 */
-  options: { chats?: boolean } = {},
+  options: FetchedShow = {},
 ): NostrSource => ({
   type: "nostr",
   filters: [
     {
-      kinds: [
-        ...withReadKinds(TIMELINE_KINDS),
-        ...(options.chats ? [CHANNEL_MESSAGE_KIND] : []),
-      ],
+      kinds: [...withReadKinds(TIMELINE_KINDS), ...fetchedKinds(options)],
       authors: [pubkey],
     },
   ],
@@ -296,8 +285,7 @@ export const followSetsIncludingSource = (
  */
 export const followSetPostsSource = (
   members: readonly string[] | undefined,
-  /** チャンネルでの発言（kind:42）も取る。切っているときに取らない理由はホームと同じ。 */
-  options: { chats?: boolean } = {},
+  options: FetchedShow = {},
 ): NostrSource | undefined =>
   members === undefined
     ? undefined
@@ -305,10 +293,7 @@ export const followSetPostsSource = (
         type: "nostr",
         filters: [
           {
-            kinds: [
-              ...withReadKinds(TIMELINE_KINDS),
-              ...(options.chats ? [CHANNEL_MESSAGE_KIND] : []),
-            ],
+            kinds: [...withReadKinds(TIMELINE_KINDS), ...fetchedKinds(options)],
             authors: [...new Set(members)],
           },
         ],
