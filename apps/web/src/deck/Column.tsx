@@ -8,6 +8,7 @@ import {
 } from "@streets/core/deck/column-stack";
 import type { ColumnDef } from "@streets/core/deck/deck";
 import { withKnownRelays } from "@streets/core/deck/known-relays";
+import type { BookmarkRefs } from "@streets/core/nostr/bookmark";
 import type { ReadLayer } from "@streets/core/read/read-layer";
 import { relaysSeenOn } from "@streets/core/read/seen-relays";
 import type { RelayUrl } from "@streets/core/relay/relay-connection";
@@ -38,7 +39,7 @@ export type ColumnProps = {
   signedIn: boolean;
   followees: () => readonly string[];
   relayList: () => RelayListState;
-  bookmarks: () => readonly string[];
+  bookmarks: () => BookmarkRefs;
   searchRelays: () => readonly RelayUrl[];
   settingsOpen: boolean;
   /** 数字キーで選べるカラムの番号。見出しのアイコンに添える。 */

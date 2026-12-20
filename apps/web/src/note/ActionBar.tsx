@@ -85,7 +85,7 @@ const ActionBar: Component<{
         const dialogs = createEventDialogs(() => props.event);
         const ops = useEventLevelOps(() => props.event);
         const dispatch = useDispatch();
-        const bookmarked = () => actions().bookmarked(props.event.id);
+        const bookmarked = () => actions().bookmarked(props.event);
         const repost = () =>
           ({ type: "note/repost", target: props.event }) as const;
         const like = () =>

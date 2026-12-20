@@ -155,7 +155,7 @@ const EventItems: Component<{
     target: props.event,
     input: defaultReaction(),
   }));
-  const bookmarked = () => props.actions?.bookmarked(props.event.id) ?? false;
+  const bookmarked = () => props.actions?.bookmarked(props.event) ?? false;
   const bookmarking = useSending(() => ({
     type: "note/bookmark",
     target: props.event,
@@ -459,7 +459,7 @@ const EventMenu: Component<{
         dispatch({
           type: "note/bookmark",
           target: props.event,
-          on: !(actions?.bookmarked(props.event.id) ?? false),
+          on: !(actions?.bookmarked(props.event) ?? false),
         });
         break;
       case "pin":

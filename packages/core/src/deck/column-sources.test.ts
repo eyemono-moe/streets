@@ -299,8 +299,11 @@ describe("notificationsSource", () => {
 });
 
 describe("bookmarksSource", () => {
+  const A = "a".repeat(64);
+  const B = "b".repeat(64);
+
   it("今のブックマークを ids にする", () => {
-    expect(bookmarksSource(["a", "b"])).toEqual({
+    expect(bookmarksSource({ ids: ["a", "b"], addresses: [] })).toEqual({
       type: "nostr",
       filters: [{ ids: ["a", "b"] }],
     });
@@ -308,10 +311,39 @@ describe("bookmarksSource", () => {
 
   it("ブックマークが 0 件でも ids を落とさない", () => {
     // 捕まえる変異: 空なら ids を省く（NIP-01 では「誰の何でもよい」になる）
-    expect(bookmarksSource([])).toEqual({
+    expect(bookmarksSource({ ids: [], addresses: [] })).toEqual({
       type: "nostr",
       filters: [{ ids: [] }],
     });
+  });
+
+  it("住所で指したものは、kind と書いた人ごとに d で引く", () => {
+    // 捕まえる変異: 住所を引かない / kind だけでまとめて別の人の同じ d まで引く
+    expect(
+      bookmarksSource({
+        ids: ["x"],
+        addresses: [
+          { kind: 30023, pubkey: A, identifier: "one" },
+          { kind: 30023, pubkey: A, identifier: "two" },
+          { kind: 30023, pubkey: B, identifier: "one" },
+          { kind: 30000, pubkey: A, identifier: "list" },
+        ],
+      }).filters,
+    ).toEqual([
+      { ids: ["x"] },
+      { kinds: [30023], authors: [A], "#d": ["one", "two"] },
+      { kinds: [30023], authors: [B], "#d": ["one"] },
+      { kinds: [30000], authors: [A], "#d": ["list"] },
+    ]);
+  });
+
+  it("住所だけのときは、空の ids を足さない", () => {
+    expect(
+      bookmarksSource({
+        ids: [],
+        addresses: [{ kind: 30023, pubkey: A, identifier: "one" }],
+      }).filters,
+    ).toEqual([{ kinds: [30023], authors: [A], "#d": ["one"] }]);
   });
 });
 

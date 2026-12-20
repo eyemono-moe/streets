@@ -1,4 +1,4 @@
-import { addBookmark } from "@streets/core/nostr/build/bookmark";
+import { addBookmark } from "@streets/core/nostr/bookmark";
 import { pinNote } from "@streets/core/nostr/pinned-notes";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import avatarUrl from "../../storybook/avatar-fixture.svg";
@@ -33,7 +33,7 @@ const viewerEngaged = [
   react(viewer, { type: "like" }),
   react(viewer, { type: "text", content: "🥰" }),
   viewer.repost(plain),
-  viewer.event(addBookmark({ type: "note", value: plain.id })(undefined)),
+  viewer.event(addBookmark(plain)(undefined)),
 ];
 
 const meta = {

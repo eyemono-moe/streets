@@ -135,7 +135,7 @@
       "timeslip": "Back from {{ time }}",
       "followeesActivity": "Reactions and reposts from people you follow",
       "notifications": "Replies, reactions and reposts to you",
-      "bookmarks": "Saved posts",
+      "bookmarks": "Saved posts and articles",
       "article": "Long-form articles",
       "thread": "Thread",
       "activity": "Reposts, quotes and reactions",

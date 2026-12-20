@@ -39,7 +39,7 @@ const refuse = async (): Promise<never> => {
  */
 export const createGuestActions = (): EventActions => ({
   viewer: "",
-  bookmarkIds: () => [],
+  bookmarks: () => ({ ids: [], addresses: [] }),
   post: refuse,
   reply: refuse,
   quote: refuse,

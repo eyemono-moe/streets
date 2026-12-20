@@ -25,6 +25,7 @@ import {
   columnShow,
   groupsActions,
 } from "@streets/core/deck/deck";
+import type { BookmarkRefs } from "@streets/core/nostr/bookmark";
 import type { RelayUrl } from "@streets/core/relay/relay-connection";
 import {
   hasSearchExclusions,
@@ -92,7 +93,7 @@ export type ColumnInputs = {
   viewer: string;
   followees: () => readonly string[];
   relayList: () => RelayListState;
-  bookmarks: () => readonly string[];
+  bookmarks: () => BookmarkRefs;
   searchRelays: () => readonly RelayUrl[];
 };
 

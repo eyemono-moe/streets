@@ -135,7 +135,7 @@
       "timeslip": "{{ time }} から過去へ",
       "followeesActivity": "フォロー中の人のリアクション・リポスト",
       "notifications": "自分宛の返信・リアクション・リポスト",
-      "bookmarks": "保存したノート",
+      "bookmarks": "保存した投稿や記事",
       "article": "長文記事",
       "thread": "スレッド",
       "activity": "リポスト・引用・リアクション",

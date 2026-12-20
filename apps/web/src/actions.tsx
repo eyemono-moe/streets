@@ -1,8 +1,12 @@
 import type { BlobDescriptor } from "@streets/core/media/blossom";
 import {
+  BOOKMARK_KIND,
+  type BookmarkRefs,
   addBookmark,
+  isBookmarked,
+  readBookmarks,
   removeBookmark,
-} from "@streets/core/nostr/build/bookmark";
+} from "@streets/core/nostr/bookmark";
 import { withClientTag } from "@streets/core/nostr/build/client-tag";
 import { withContentWarning } from "@streets/core/nostr/build/content-warning";
 import { addFollow, removeFollow } from "@streets/core/nostr/build/follow";
@@ -74,7 +78,6 @@ import { fallbackRelays } from "./fallback-relay-setting";
 import { t } from "./i18n/locale";
 import { trackQuickWrites, trackSends, trackWrites } from "./write-progress";
 
-const BOOKMARK_KIND = 10003;
 const FOLLOW_KIND = 3;
 const RELAY_LIST_KIND = 10002;
 const MUTE_KIND = 10000;
@@ -86,8 +89,8 @@ const EMOJI_LIST_KIND = 10030;
 
 export type EventActions = {
   viewer: string;
-  /** ブックマークしたノートの id。ブックマークのカラムが購読に使う。 */
-  bookmarkIds(): readonly string[];
+  /** ブックマークが指しているもの。ブックマークのカラムが購読に使う。 */
+  bookmarks(): BookmarkRefs;
   /**
    * `emoji` は、本文の `:shortcode:` に `emoji` タグを付けるために引く先。
    * `contentWarning` は閲覧注意の理由（`undefined` は付けない、空文字は理由なし）。
@@ -132,7 +135,7 @@ export type EventActions = {
   vote(target: NostrEvent, choices: readonly string[]): Promise<void>;
   react(target: NostrEvent, input: ReactionInput): Promise<void>;
   /** 自分のブックマーク（kind:10003）に入っているか。一覧が届くと変わる。 */
-  bookmarked(id: string): boolean;
+  bookmarked(target: NostrEvent): boolean;
   setBookmark(target: NostrEvent, on: boolean): Promise<void>;
   /** 自分のピン留め（kind:10001）に入っているか。 */
   pinned(id: string): boolean;
@@ -306,15 +309,11 @@ export const createWriteStack = (options: {
   );
   const emojiList = mine(EMOJI_LIST_KIND);
 
-  const bookmarkIds = () =>
-    bookmarks()
-      ?.tags.filter((tag) => tag[0] === "e" && tag[1])
-      .map((tag) => tag[1] as string) ?? [];
   const followeeIds = () => followeesFrom(follows());
 
   const actions: EventActions = {
     viewer: options.viewer,
-    bookmarkIds,
+    bookmarks: () => readBookmarks(bookmarks()),
     async post(content, media, emoji, contentWarning) {
       await quick(t("app.writeLabel.post")).publish(
         withContentWarning(
@@ -400,12 +399,9 @@ export const createWriteStack = (options: {
           : undefined,
       );
     },
-    bookmarked: (id) => bookmarkIds().includes(id),
+    bookmarked: (target) => isBookmarked(bookmarks(), target),
     async setBookmark(event, on) {
-      const mutation = (on ? addBookmark : removeBookmark)({
-        type: "note",
-        value: event.id,
-      });
+      const mutation = (on ? addBookmark : removeBookmark)(event);
       await tracked(t("app.writeLabel.bookmark")).replace(
         BOOKMARK_KIND,
         undefined,
