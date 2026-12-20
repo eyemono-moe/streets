@@ -246,6 +246,7 @@ const ListSetCard: Component<CardProps> = (props) => {
       icon={kind()?.icon}
       count={kind()?.count(set())}
       description={set().description}
+      withActions
     >
       {props.size === "normal"
         ? kind()?.body?.(set())

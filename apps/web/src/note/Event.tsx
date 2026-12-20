@@ -392,7 +392,12 @@ const AppData: Component<ContentProps> = (props) => (
 
 /** 問いは本文と同じ描き方にする（絵文字やリンクが入りうる）。 */
 const Poll: Component<ContentProps> = (props) => (
-  <Row event={props.event} size={props.size} threadLine={props.threadLine}>
+  <Row
+    event={props.event}
+    size={props.size}
+    threadLine={props.threadLine}
+    withActions
+  >
     <NoteContent
       event={props.event}
       size={props.size}
@@ -400,14 +405,24 @@ const Poll: Component<ContentProps> = (props) => (
       longBody={props.fullBody ? "full" : undefined}
     />
     <PollBlock event={props.event} size={props.size} />
+    <Show when={props.size === "normal"}>
+      <ReactionList event={props.event} />
+      <ActionBar event={props.event} />
+    </Show>
   </Row>
 );
 
 const Article: Component<ContentProps> = (props) => (
-  <Row event={props.event} size={props.size} threadLine={props.threadLine}>
+  <Row
+    event={props.event}
+    size={props.size}
+    threadLine={props.threadLine}
+    withActions
+  >
     <ArticleCard event={props.event} size={props.size} />
     <Show when={props.size === "normal"}>
       <ReactionList event={props.event} />
+      <ActionBar event={props.event} />
     </Show>
   </Row>
 );

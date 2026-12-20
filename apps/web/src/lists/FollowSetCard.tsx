@@ -40,6 +40,7 @@ const FollowSetCard: Component<{ event: NostrEvent; size: EventSize }> = (
       image={set().image}
       count={memberCountLabel(set())}
       description={set().description}
+      withActions
     >
       {/* 引用の中（compact）は読むためのもので、顔までは並べない。 */}
       <Show when={props.size === "normal" && set().members.length > 0}>

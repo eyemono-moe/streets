@@ -34,6 +34,7 @@ const EmojiSetCard: Component<{ event: NostrEvent; size: EventSize }> = (
           image={image()}
           icon="i-material-symbols:add-reaction-outline-rounded"
           count={plural("emoji.set.count", set().emojis.length)}
+          withActions
         >
           <EmojiGrid emojis={set().emojis} />
           {/* 引用の中（compact）は読むためのもので、そこから操作させない。 */}

@@ -1,8 +1,10 @@
 import type { NostrEvent } from "@streets/core/nostr/event";
 import { type ParentComponent, Show } from "solid-js";
+import ActionBar from "../note/ActionBar";
 import Avatar from "../note/Avatar";
 import type { EventSize } from "../note/Event";
 import EventStamp from "../note/EventStamp";
+import ReactionList from "../note/ReactionList";
 import UserLink from "../note/UserLink";
 import ListPicture from "./ListPicture";
 
@@ -22,6 +24,11 @@ const ListRow: ParentComponent<{
   /** 「12 人」「8 件」など。 */
   count?: string;
   description?: string;
+  /**
+   * 投稿と同じ操作の欄（返信・リポスト・リアクションなど）を出すか。流れてきたイベントとして
+   * 描くリストに出し、アプリのデータのように人に向けて出したものでないカードには出さない。
+   */
+  withActions?: boolean;
 }> = (props) => (
   <div
     class="flex items-start"
@@ -58,7 +65,11 @@ const ListRow: ParentComponent<{
             {props.title}
           </span>
           <div class="ml-auto flex min-w-0 items-start">
-            <EventStamp event={props.event} size={props.size} />
+            <EventStamp
+              event={props.event}
+              size={props.size}
+              withActions={props.withActions}
+            />
           </div>
         </div>
         <span class="c-secondary flex min-w-0 items-center gap-1 text-caption">
@@ -79,6 +90,11 @@ const ListRow: ParentComponent<{
         )}
       </Show>
       {props.children}
+      {/* 引用の中（compact）は読むためのもので、そこから操作させない。 */}
+      <Show when={props.withActions && props.size === "normal"}>
+        <ReactionList event={props.event} />
+        <ActionBar event={props.event} />
+      </Show>
     </div>
   </div>
 );
