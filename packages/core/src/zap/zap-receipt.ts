@@ -72,3 +72,12 @@ export const parseZapReceipt = (
     ...(targetId ? { targetId } : {}),
   };
 };
+
+/**
+ * 宛先が誰かを決めずに、受領に書かれた宛先（`p`）で読む。自分宛でない Zap
+ * （引用・リポストされたもの）を描くのに使う。受け取り先のサーバーの鍵は確かめない。
+ */
+export const readZapReceipt = (receipt: NostrEvent): ZapReceipt | undefined => {
+  const recipient = tagValue(receipt, "p");
+  return recipient ? parseZapReceipt(receipt, { recipient }) : undefined;
+};

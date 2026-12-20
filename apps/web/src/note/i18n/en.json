@@ -125,7 +125,8 @@
     "unsupported": "Unsupported event (kind:{{ kind }})",
     "unavailable": "Couldn't load this",
     "broken": "Couldn't show this post",
-    "brokenWithKind": "Couldn't show this post (kind:{{ kind }})"
+    "brokenWithKind": "Couldn't show this post (kind:{{ kind }})",
+    "unreadableZap": "This zap receipt is malformed and can't be read"
   },
   "eventActions": {
     "reply": "Reply",

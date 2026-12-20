@@ -13,6 +13,7 @@ import emojiUrl from "../../storybook/emoji-fixture.svg";
 import { EventSceneProvider } from "../../storybook/EventScene";
 import clipUrl from "../../storybook/media-clip.mp4";
 import landscapeUrl from "../../storybook/media-landscape.svg?no-inline";
+import { zapReceipt } from "../../zap/story-zaps";
 import Event from "../Event";
 import { RENDERED_KINDS, type RenderedKind } from "../event-kinds";
 import {
@@ -104,6 +105,13 @@ const SAMPLES: { [K in RenderedKind]: NostrEvent } = {
     ],
   }),
   1111: bob.comment(fullArticle, "記事へのコメント。"),
+  9735: zapReceipt({
+    sender: bob,
+    recipient: alice.pubkey,
+    sats: 1000,
+    message: "いつも楽しく読んでいます！",
+    target: plain,
+  }),
   30000: alice.event({
     kind: 30_000,
     content: "",

@@ -11,6 +11,7 @@ import {
   replyPubkey,
 } from "@streets/core/view/comment-scope";
 import { resolveRepostTarget } from "@streets/core/view/repost-target";
+import { readZapReceipt } from "@streets/core/zap/zap-receipt";
 import {
   type Component,
   ErrorBoundary,
@@ -35,6 +36,7 @@ import SfxCard from "../sfx/SfxCard";
 import { UserStatusBadge } from "../status/UserStatusView";
 import { reportError } from "../telemetry";
 import { useDispatch } from "../ui-events";
+import ZapNotice, { ZapNoticeBody } from "../zap/ZapNotice";
 import ActionBar from "./ActionBar";
 import ActionNotice, { ActionNoticeBody } from "./ActionNotice";
 import AuthorNames from "./AuthorNames";
@@ -454,6 +456,49 @@ const ReactionInFrame: Component<ContentProps> = (props) => (
 );
 
 /**
+ * 通知の外に流れてきた Zap。受け取った人の受け取り先のサーバーへは問い合わせない
+ * （引用を見ただけで知らない人のサーバーへ通信が飛ぶ）ので、確かめていないことを添える。
+ */
+/** 依頼の署名が壊れている・金額が食い違うなど、Zap として読めない受領。 */
+const UnreadableZap: Component<ContentProps> = (props) => (
+  <Row event={props.event} size={props.size}>
+    <Notice>{t("note.event.unreadableZap")}</Notice>
+  </Row>
+);
+
+const Zap: Component<ContentProps> = (props) => (
+  <Show
+    when={readZapReceipt(props.event)}
+    fallback={
+      <Frame size={props.size}>
+        <UnreadableZap {...props} />
+      </Frame>
+    }
+  >
+    <ZapNotice
+      receipt={props.event}
+      size={props.size}
+      expandMedia={props.expandMedia}
+      unverified
+    />
+  </Show>
+);
+
+const ZapInFrame: Component<ContentProps> = (props) => (
+  <Show
+    when={readZapReceipt(props.event)}
+    fallback={<UnreadableZap {...props} />}
+  >
+    <ZapNoticeBody
+      receipt={props.event}
+      size={props.size}
+      expandMedia={props.expandMedia}
+      unverified
+    />
+  </Show>
+);
+
+/**
  * `framed` は枠（押すとスレッドを開く・返信先を上に出す）の中で、`Row` に載せて描く。
  * リポストの中身もこちらで描く。`standalone` は枠ごと自分で描く。
  * リポストはどの kind も包めるので、`standalone` も枠の中に置く中身（`inFrame`）を持つ。
@@ -486,6 +531,7 @@ const EVENT_VIEWS: { [K in RenderedKind]: EventView } = {
     inFrame: ChannelMessage,
   },
   1068: { layout: "framed", View: Poll },
+  9735: { layout: "standalone", View: Zap, inFrame: ZapInFrame },
   // リストは押すとメンバーのタイムラインを開く（開き先は columnForEvent）。
   30000: { layout: "framed", View: FollowSetCard },
   30023: { layout: "framed", View: Article },

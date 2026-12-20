@@ -371,9 +371,10 @@
     ],
     "paths": [
       "packages/core/src/zap/zap-request.ts",
-      "packages/core/src/zap/zap-receipt.ts"
+      "packages/core/src/zap/zap-receipt.ts",
+      "apps/web/src/zap/ZapNotice.tsx"
     ],
-    "gap": "Zap のすべてのオプションや受領形式には対応していない"
+    "gap": "Zap のすべてのオプションや受領形式には対応していない。通知の外に流れてきた受領は、受け取り先のサーバーの鍵と照らさない"
   },
   {
     "nip": "65",

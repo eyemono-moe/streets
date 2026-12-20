@@ -2,7 +2,7 @@ import { schnorr } from "@noble/curves/secp256k1.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it } from "vite-plus/test";
 import { type NostrEvent, computeEventId } from "../nostr/event";
-import { parseZapReceipt, zapSender } from "./zap-receipt";
+import { parseZapReceipt, readZapReceipt, zapSender } from "./zap-receipt";
 
 const keyFor = (byte: number) => new Uint8Array(32).fill(byte);
 const pub = (byte: number) => bytesToHex(schnorr.getPublicKey(keyFor(byte)));
@@ -118,6 +118,41 @@ describe("parseZapReceipt", () => {
     expect(parseZapReceipt(receipt(), { recipient: pub(7) })).toBeUndefined();
     expect(
       parseZapReceipt(receipt("not json"), { recipient: RECIPIENT }),
+    ).toBeUndefined();
+  });
+});
+
+describe("readZapReceipt", () => {
+  it("受領に書かれた宛先で読み、サーバーの鍵は確かめない", () => {
+    expect(readZapReceipt(receipt(request(), { server: 9 }))).toEqual({
+      sender: pub(SENDER),
+      amountMsat: 100_000,
+      message: "ありがとう",
+      targetId: TARGET,
+    });
+  });
+
+  it("宛先の無い受領・依頼と宛先が食い違う受領は読まない", () => {
+    expect(
+      readZapReceipt(
+        receipt(request(), {
+          tags: [
+            ["bolt11", INVOICE],
+            ["description", JSON.stringify(request())],
+          ],
+        }),
+      ),
+    ).toBeUndefined();
+    expect(
+      readZapReceipt(
+        receipt(request(), {
+          tags: [
+            ["p", pub(4)],
+            ["bolt11", INVOICE],
+            ["description", JSON.stringify(request())],
+          ],
+        }),
+      ),
     ).toBeUndefined();
   });
 });
