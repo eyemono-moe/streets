@@ -8,9 +8,12 @@ import {
   formatEventAddress,
 } from "@streets/core/nostr/address";
 import {
+  BOOKMARK_KIND,
   addBookmark,
+  isBookmarked,
+  readBookmarks,
   removeBookmark,
-} from "@streets/core/nostr/build/bookmark";
+} from "@streets/core/nostr/bookmark";
 import { addFollow, removeFollow } from "@streets/core/nostr/build/follow";
 import { buildNote } from "@streets/core/nostr/build/note";
 import { buildUserStatus } from "@streets/core/nostr/build/user-status";
@@ -107,7 +110,7 @@ const storyActions = (
     store.put(event(), STORY_RELAY);
   };
   const [bookmarks, setBookmarks] = createSignal(
-    store.latestReplaceable(10003, viewer.pubkey),
+    store.latestReplaceable(BOOKMARK_KIND, viewer.pubkey),
   );
   const [pins, setPins] = createSignal(
     store.latestReplaceable(PINNED_NOTES_KIND, viewer.pubkey),
@@ -118,13 +121,9 @@ const storyActions = (
   const [publicChats, setPublicChats] = createSignal(
     store.latestReplaceable(10005, viewer.pubkey),
   );
-  const bookmarkIds = () =>
-    bookmarks()
-      ?.tags.filter((tag) => tag[0] === "e" && tag[1])
-      .map((tag) => tag[1] as string) ?? [];
   return {
     viewer: viewer.pubkey,
-    bookmarkIds,
+    bookmarks: () => readBookmarks(bookmarks()),
     post: (content) => send(() => viewer.event(buildNote(content))),
     reply: (target, content) =>
       send(() => viewer.event(buildReplyTo(target, content))),
@@ -200,13 +199,11 @@ const storyActions = (
         throw new WriteFailedError([{ relay: STORY_RELAY, reason: "blocked" }]);
       }
     },
-    bookmarked: (id) => bookmarkIds().includes(id),
+    bookmarked: (target) => isBookmarked(bookmarks(), target),
     setBookmark: (target, on) =>
       send(() => {
         const mutation = on ? addBookmark : removeBookmark;
-        const next = viewer.event(
-          mutation({ type: "note", value: target.id })(bookmarks()),
-        );
+        const next = viewer.event(mutation(target)(bookmarks()));
         setBookmarks(next);
         return next;
       }),

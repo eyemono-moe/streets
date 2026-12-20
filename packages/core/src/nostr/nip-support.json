@@ -344,13 +344,14 @@
       "packages/core/src/nostr/private-tags.ts",
       "packages/core/src/moderation/mute-list.ts",
       "packages/core/src/nostr/pinned-notes.ts",
+      "packages/core/src/nostr/bookmark.ts",
       "packages/core/src/settings/blocked-relay-list.ts",
       "packages/core/src/lists/follow-set.ts",
       "apps/web/src/lists/FollowSetSummary.tsx",
       "packages/core/src/lists/list-set.ts",
       "apps/web/src/lists/ListSetCard.tsx"
     ],
-    "gap": "NIP-51 のリストをすべて扱うわけではない。ピン留めは並べ替えられない。流れてきたリスト（リレーセット・ブックマークセットなど）は表示だけで、Streets では作れない。公開の中身だけを数える。ブックマークは e タグでしか書けないので、a タグで指す記事やリストはブックマークに入れられない"
+    "gap": "NIP-51 のリストをすべて扱うわけではない。ピン留めは並べ替えられない。流れてきたリスト（リレーセット・ブックマークセットなど）は表示だけで、Streets では作れない。公開の中身だけを数える。ブックマークは書き換えられる kind（記事・リストなど）を a タグ、ほかを e タグで指す。NIP-51 の例にない kind（投票・リストなど）も同じ指し方で入れる"
   },
   {
     "nip": "57",

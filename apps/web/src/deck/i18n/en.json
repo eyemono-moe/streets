@@ -89,7 +89,7 @@
       },
       "bookmarks": {
         "label": "Bookmarks",
-        "description": "Notes you've saved",
+        "description": "Posts and articles you've saved",
         "keywords": ["saved", "favorites"]
       },
       "follow-sets": {

@@ -89,7 +89,7 @@
       },
       "bookmarks": {
         "label": "ブックマーク",
-        "description": "保存したノート",
+        "description": "保存した投稿や記事",
         "keywords": ["保存"]
       },
       "follow-sets": {

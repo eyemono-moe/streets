@@ -32,12 +32,10 @@ describe("canBookmark / canPin", () => {
     expect(canPin(of(30023))).toBe(false);
   });
 
-  it("ブックマークは、書き換えられない kind を入れ、記事やリストは入れない", () => {
-    // NIP-51: Bookmarks (kind:10003) — "kind:1 notes" を "e"、"kind:30023 articles" を "a" で指す。
-    // 捕まえる変異: 記事やリストを `e` タグで入れる（書き直した版を指せない）
-    expect(canBookmark(of(1068))).toBe(true);
-    expect(canBookmark(of(20))).toBe(true);
-    expect(canBookmark(of(30023))).toBe(false);
-    expect(canBookmark(of(30000))).toBe(false);
+  it("ブックマークは kind:42 以外を、kind によらず入れる", () => {
+    // 捕まえる変異: 記事・リスト・投票などを入れられない
+    for (const kind of [1068, 20, 30023, 30000, 30030]) {
+      expect(canBookmark(of(kind))).toBe(true);
+    }
   });
 });

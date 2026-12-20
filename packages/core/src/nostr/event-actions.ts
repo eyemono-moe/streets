@@ -1,4 +1,3 @@
-import { isAddressableKind } from "./address";
 import { CHANNEL_MESSAGE_KIND } from "./channel";
 import type { NostrEvent } from "./event";
 
@@ -11,13 +10,9 @@ export const canReply = (
   options: { custom: boolean },
 ): boolean => event.kind !== CHANNEL_MESSAGE_KIND || options.custom;
 
-/**
- * NIP-51 のブックマークは `e` タグで kind:1 のノートを、`a` タグで記事を指す。kind:42 は入れない。
- * 書き換えられる kind（記事・リストなど）は `a` で指すものだが、ブックマークはまだ `e` でしか
- * 書けないので入れない。ほかの kind も `e` タグで入れているのは、まだ直していない差。
- */
+/** ブックマークに入れられるか。kind:42 は入れない。指し方は `bookmark.ts`。 */
 export const canBookmark = (event: NostrEvent): boolean =>
-  event.kind !== CHANNEL_MESSAGE_KIND && !isAddressableKind(event.kind);
+  event.kind !== CHANNEL_MESSAGE_KIND;
 
 /** NIP-51 のピン留めは kind:1 の投稿を入れるリスト。ほかの kind は入れない。 */
 export const canPin = (event: NostrEvent): boolean => event.kind === 1;

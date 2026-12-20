@@ -1236,7 +1236,7 @@ const DeckScreen: Component<{
     signedIn: account !== undefined,
     followees,
     relayList,
-    bookmarks: actions.bookmarkIds,
+    bookmarks: actions.bookmarks,
     // 検索の問い合わせ先。設定（kind:10007）を変えたら、次の購読から効く。
     // 開発時の ?relays= では、検索も差し替えた先へ聞く（外の既定の検索リレーへ行かない）。
     searchRelays: () =>

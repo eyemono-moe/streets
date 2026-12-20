@@ -1,4 +1,5 @@
 import { FOLLOW_SET_KIND } from "../lists/follow-set";
+import type { BookmarkRefs } from "../nostr/bookmark";
 import {
   CHANNEL_CREATE_KIND,
   CHANNEL_HIDE_MESSAGE_KIND,
@@ -17,7 +18,7 @@ import { PINNED_NOTES_KIND } from "../nostr/pinned-notes";
 import { GENERIC_REPOST_KIND } from "../nostr/repost";
 import { FALLBACK_RELAYS } from "../read/default-relays";
 import type { NostrSource } from "../read/source";
-import type { RelayUrl } from "../relay/relay-connection";
+import type { RelayFilter, RelayUrl } from "../relay/relay-connection";
 import { parseSearchQuery, searchFilter } from "../search/query";
 import type { RelayListState } from "../settings/relay-list-state";
 import {
@@ -145,11 +146,34 @@ export const notificationsSource = (
   };
 };
 
-// 空配列は「該当なし」。`ids` ごと落とすと無制限購読になる。
-export const bookmarksSource = (ids: readonly string[]): NostrSource => ({
-  type: "nostr",
-  filters: [{ ids: [...ids] }],
-});
+/**
+ * id で指したものは id で、住所で指したもの（記事・リストなど）は書いた人と `d` で引く。
+ * 住所は同じ kind・同じ人ごとに 1 つのフィルタにまとめる —— kind ごとにまとめると、
+ * 別の人の同じ `d` のものまで届く。
+ */
+export const bookmarksSource = (refs: BookmarkRefs): NostrSource => {
+  const byAuthor = new Map<string, RelayFilter>();
+  for (const address of refs.addresses) {
+    const key = `${address.kind}:${address.pubkey}`;
+    const filter = byAuthor.get(key) ?? {
+      kinds: [address.kind],
+      authors: [address.pubkey],
+      "#d": [],
+    };
+    filter["#d"]?.push(address.identifier);
+    byAuthor.set(key, filter);
+  }
+  return {
+    type: "nostr",
+    // 空配列は「該当なし」。何も無いときに ids ごと落とすと無制限購読になる。
+    filters: [
+      ...(refs.ids.length > 0 || byAuthor.size === 0
+        ? [{ ids: [...refs.ids] }]
+        : []),
+      ...byAuthor.values(),
+    ],
+  };
+};
 
 export const activitySource = (target: string): NostrSource => ({
   type: "nostr",
