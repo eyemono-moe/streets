@@ -112,6 +112,24 @@ describe("followeesSource", () => {
     ).toEqual([1, 42, 1111]);
   });
 
+  it("投票と画像・動画の投稿は、入れているときだけ取る", () => {
+    // 捕まえる変異: 切っていても取る（描かないイベントでページが埋まる）/
+    // 入れても取らない（タイムラインに出ない）
+    expect(
+      followeesSource([1, 6], ["a"], VIEWER, { polls: true }).filters[0].kinds,
+    ).toEqual([1, 6, 1111, 16, 1068]);
+    expect(
+      followeesSource([1, 6], ["a"], VIEWER, { media: true }).filters[0].kinds,
+    ).toEqual([1, 6, 1111, 16, 20, 21, 22]);
+    expect(
+      followeesSource([1, 6], ["a"], VIEWER, {
+        chats: false,
+        polls: false,
+        media: false,
+      }).filters[0].kinds,
+    ).toEqual([1, 6, 1111, 16]);
+  });
+
   it("投稿を取るならコメントも取り、投稿を取らないなら取らない", () => {
     // 捕まえる変異: コメントを足さない（Amethyst などの返信がホームから抜ける）/
     // 投稿を取らないカラムにまで足す
@@ -164,11 +182,15 @@ describe("人と投稿", () => {
     });
   });
 
-  it("ユーザーのチャンネルでの発言は、入れているときだけ取る", () => {
-    // 捕まえる変異: 切っていても kind:42 を取る / 入れても取らない
+  it("ユーザーのチャンネルでの発言・投票・画像と動画の投稿は、入れているときだけ取る", () => {
+    // 捕まえる変異: 切っていても取る / 入れても取らない
     expect(
       userPostsSource("a".repeat(64), { chats: true }).filters[0].kinds,
     ).toEqual([1, 6, 1111, 16, 42]);
+    expect(
+      userPostsSource("a".repeat(64), { polls: true, media: true }).filters[0]
+        .kinds,
+    ).toEqual([1, 6, 1111, 16, 1068, 20, 21, 22]);
   });
 
   it("ユーザーのメディアは、リポストを除いた投稿と画像・動画の投稿を取る", () => {
@@ -402,6 +424,14 @@ describe("followSetPostsSource", () => {
     expect(
       followSetPostsSource(["a"], { chats: true })?.filters[0].kinds,
     ).toEqual([1, 6, 1111, 16, 42]);
+  });
+
+  it("リストの投票と画像・動画の投稿は、入れているときだけ取る", () => {
+    // 捕まえる変異: リストのカラムでだけ切り替えが効かない
+    expect(
+      followSetPostsSource(["a"], { polls: true, media: true })?.filters[0]
+        .kinds,
+    ).toEqual([1, 6, 1111, 16, 1068, 20, 21, 22]);
   });
 });
 

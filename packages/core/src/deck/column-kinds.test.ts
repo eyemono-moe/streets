@@ -79,14 +79,37 @@ const column = (source: ColumnSource): ColumnDef => ({
 });
 
 describe("columnFacets", () => {
-  it("ホームはリプライ・引用・リポスト・チャンネルでの発言を出し、リアクションとメンションは出さない", () => {
+  it("ホームはリプライ・引用・リポスト・チャンネルでの発言・投票・画像と動画を出し、リアクションとメンションは出さない", () => {
     // 捕まえる変異: 種類に関わらず全項目を出す
     expect(columnFacets(column({ kind: "followees", kinds: [1, 6] }))).toEqual([
       "replies",
       "quotes",
       "reposts",
       "chats",
+      "polls",
+      "media",
     ]);
+  });
+
+  it("投票と画像・動画は、人の投稿を並べるカラムにだけ出し、通知には出さない", () => {
+    // 捕まえる変異: 通知にも出す（通知には流れないので、切っても何も起きない）/
+    // ユーザー・リストのカラムで切れない
+    expect(columnFacets(column({ kind: "notifications" }))).not.toContain(
+      "polls",
+    );
+    expect(columnFacets(column({ kind: "notifications" }))).not.toContain(
+      "media",
+    );
+    const sources: ColumnSource[] = [
+      { kind: "user", pubkey: "a" },
+      { kind: "follow-set", pubkey: "a", identifier: "x" },
+      { kind: "timeslip", kinds: [1, 6], until: 0 },
+    ];
+    for (const source of sources) {
+      expect(columnFacets(column(source))).toEqual(
+        expect.arrayContaining(["polls", "media"]),
+      );
+    }
   });
 
   it("チャンネルでの発言の切り替えは通知とホームに出し、チャンネルのカラムには出さない", () => {
