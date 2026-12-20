@@ -7,7 +7,8 @@
       "other": "{{ count }} people voted"
     },
     "multiple": "Choose any",
-    "single": "Choose one"
+    "single": "Choose one",
+    "hidden": "Vote to see the results"
   },
   "myVote": "Your vote",
   "fallbackQuestion": "Poll",

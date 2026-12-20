@@ -25,17 +25,17 @@ const percent = (count: number, voters: number) =>
   voters === 0 ? 0 : Math.round((count / voters) * 100);
 
 /**
- * 投票（NIP-88）。選んでから「投票する」を押す。投票した後・締め切った後・
- * 引用の中では、選択肢ごとの割合を出す。
+ * 投票（NIP-88）。選んでから「投票する」を押す。選択肢ごとの割合は、投票した後・
+ * 締め切った後と、投票できない人（ログインしていない）にだけ出す。
  */
 const PollView: Component<PollViewProps> = (props) => {
   const [picked, setPicked] = createSignal<string[]>([]);
   const closed = () => isPollClosed(props.poll, props.nowSeconds);
-  const voting = () =>
-    props.size === "normal" &&
-    props.canVote &&
-    !closed() &&
-    props.tally?.mine === undefined;
+  // 投票できる人に投票前から割合を見せると、結果に流された回答が増える。
+  const revealed = () =>
+    !props.canVote || closed() || props.tally?.mine !== undefined;
+  // 高密度・引用の中は読むためのもので、そこから投票させない。
+  const voting = () => props.size === "normal" && !revealed();
   const toggle = (id: string, on: boolean) =>
     setPicked((current) =>
       props.poll.multiple
@@ -53,6 +53,7 @@ const PollView: Component<PollViewProps> = (props) => {
     );
     const deadline = pollDeadlineLabel(props.poll, props.nowSeconds);
     if (deadline) parts.push(message(deadline));
+    if (!revealed() && !voting()) parts.push(t("poll.summary.hidden"));
     if (voting())
       parts.push(
         props.poll.multiple
@@ -79,9 +80,10 @@ const PollView: Component<PollViewProps> = (props) => {
               const mine = () =>
                 props.tally?.mine?.includes(option.id) ?? false;
               const share = () => percent(count(), props.tally?.voters ?? 0);
+              const leads = () => revealed() && count() === leading();
               return (
                 <div class="relative flex min-h-9 items-center gap-2 overflow-hidden rounded-2 bg-secondary px-3 py-1.5">
-                  <Show when={props.tally}>
+                  <Show when={props.tally && revealed()}>
                     <span
                       class="absolute inset-y-0 left-0"
                       classList={{
@@ -94,7 +96,7 @@ const PollView: Component<PollViewProps> = (props) => {
                   </Show>
                   <span
                     class="c-primary relative min-w-0 flex-1 break-words text-body"
-                    classList={{ "font-600": count() === leading() }}
+                    classList={{ "font-600": leads() }}
                   >
                     {option.label}
                   </span>
@@ -105,10 +107,10 @@ const PollView: Component<PollViewProps> = (props) => {
                       aria-label={t("poll.myVote")}
                     />
                   </Show>
-                  <Show when={props.tally}>
+                  <Show when={props.tally && revealed()}>
                     <span
                       class="c-secondary relative shrink-0 text-caption"
-                      classList={{ "font-600": count() === leading() }}
+                      classList={{ "font-600": leads() }}
                     >
                       {share()}%
                     </span>
