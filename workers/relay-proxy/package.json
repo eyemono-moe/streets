@@ -7,12 +7,12 @@
     "test": "vp test"
   },
   "dependencies": {
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261024.1",
-    "typescript": "7.0.2",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "typescript": "7.1.2",
     "vite-plus": "catalog:",
-    "wrangler": "4.152.0"
+    "wrangler": "4.176.1"
   }
 }

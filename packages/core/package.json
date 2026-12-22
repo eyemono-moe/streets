@@ -9,17 +9,17 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@noble/ciphers": "2.4.0",
-    "@noble/curves": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
-    "@scure/base": "^2.4.0",
-    "valibot": "1.5.0"
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@scure/base": "^2.5.1",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
     "@types/node": "24",
-    "fake-indexeddb": "^6.2.6",
+    "fake-indexeddb": "^6.2.9",
     "solid-js": "1.9.17",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {

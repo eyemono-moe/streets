@@ -10,10 +10,10 @@
     "@streets/core": "workspace:*"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "24",
-    "tsx": "^4.23.15",
-    "typescript": "7.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "7.1.2",
     "vite-plus": "catalog:"
   }
 }
