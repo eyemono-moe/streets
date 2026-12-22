@@ -881,8 +881,7 @@ describe("SectionReader", () => {
   // An explicitly empty relay list settles quiet even with `incomplete` now
   // three fields — "we looked everywhere and found nothing" holds regardless of field count.
   it("still settles with no incomplete for an explicitly empty relay list", () => {
-    const { reader, delivery } = startReaderWithRelays([]);
-    void delivery;
+    const { reader } = startReaderWithRelays([]);
 
     expect(reader.status).toEqual({ phase: "settled" });
   });

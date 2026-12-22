@@ -33,7 +33,7 @@
     "@iconify-json/material-symbols": "1.2.103",
     "@noble/curves": "^2.5.1",
     "@noble/hashes": "^2.5.1",
-    "@sentry/vite-plugin": "^5.4.1",
+    "@sentry/vite-plugin": "^11.29.0",
     "@storybook/addon-a11y": "10.6.3",
     "@storybook/addon-docs": "10.6.3",
     "@tanstack/devtools-vite": "^0.8.8",

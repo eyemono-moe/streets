@@ -36,9 +36,7 @@ import {
  * 「まだ分からない」で、ブロックはその間は購読を張らない。
  */
 
-export const literalSource = (
-  source: ColumnSourceOf<"literal">,
-): NostrSource =>
+export const literalSource = (source: ColumnSourceOf<"literal">): NostrSource =>
   // `relays` は指定があるときだけ載せる。`relays: undefined` というキーを
   // 生やすと、明示リレーかどうかを `!== undefined` で見ている側から
   // 「リレー 0 本の明示指定」に見える。
