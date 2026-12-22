@@ -104,7 +104,4 @@ export const en: Messages = {
 
 // core が返すキーが `core` の辞書に揃っているかを、型で確かめる。
 type MissingCoreKey = Exclude<`core.${MessageKey}`, keyof Flatten<Messages>>;
-const coreKeysCovered: [MissingCoreKey] extends [never]
-  ? true
-  : MissingCoreKey = true;
-void coreKeysCovered;
+true satisfies [MissingCoreKey] extends [never] ? true : MissingCoreKey;

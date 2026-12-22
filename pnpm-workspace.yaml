@@ -9,10 +9,14 @@ allowBuilds:
   esbuild: true
   workerd: true
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.0.0-rc.0
-  vite-plus: 1.0.0-rc.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
 overrides:
   vite@*: "catalog:"
+  vitest: 5.1.2
+  semver@6: ^6.3.2
+  parse5@7: ^8.1.1
+  minimatch@10: ^11.0.8
 peerDependencyRules:
   allowAny:
     - vite

@@ -834,9 +834,7 @@ describe("SubscriptionManager", () => {
 
   it("re-plans a live section when its routing becomes known", () => {
     const AUTHOR = pubkeyFor(30_001);
-    const { manager, store, delivery, plans } = createManagerWithSection([
-      AUTHOR,
-    ]);
+    const { manager, store, plans } = createManagerWithSection([AUTHOR]);
     expect(plans.at(-1)?.relays).toEqual(["wss://fallback/"]);
 
     store.put(relayListFor(AUTHOR, ["wss://author-write/"]), "wss://fallback/");
@@ -844,7 +842,6 @@ describe("SubscriptionManager", () => {
 
     expect(plans.at(-1)?.relays).toEqual(["wss://author-write/"]);
     expect(plans.at(-1)?.unroutableAuthors).toBe(0);
-    void delivery;
   });
 
   // The whole point of diffing (rather than tearing down and re-opening
@@ -1087,12 +1084,11 @@ describe("SubscriptionManager", () => {
       routing: new RoutingTable(store),
       connect: (url) => ({
         url,
-        subscribe: (filters, handlers) => {
+        subscribe: (_filters, handlers) => {
           // A relay that answers instantly: EOSE fires before
           // manager.subscribe() returns, via onEose (not onClosed) so this
           // stays isolated from the reentrant-onClosed test below.
           if (url === "wss://trigger/") handlers.onEose();
-          void filters;
           return { close: () => {} };
         },
         publish: async () => {},
@@ -1419,9 +1415,8 @@ describe("SubscriptionManager", () => {
         xConnectCalls += 1;
         return {
           url,
-          subscribe: (filters, _handlers) => {
+          subscribe: (_filters, _handlers) => {
             xSubscribeCalls += 1;
-            void filters;
             // First call (initial open) succeeds; the second (the in-place
             // restart triggered by B joining A) throws.
             if (xSubscribeCalls === 2) throw new Error("boom");
