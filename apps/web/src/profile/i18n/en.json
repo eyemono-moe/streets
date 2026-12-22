@@ -55,9 +55,27 @@
   "menu": {
     "label": "User actions",
     "zap": "Send a Zap",
+    "share": "QR code & link",
     "relays": "Relay settings",
     "addToList": "Add to list",
     "unmute": "Unmute",
     "mute": "Mute"
+  },
+  "share": {
+    "title": {
+      "default": "QR code & link for this user",
+      "before": "QR code & link for ",
+      "after": ""
+    },
+    "format": "Link format",
+    "hint": {
+      "streets": "A link that opens this user in Streets.",
+      "njump": "A link anyone can view in a browser, even without a Nostr app.",
+      "npub": "This user's ID.",
+      "nprofile": "A link with this user's ID and relay information."
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy"
   }
 }

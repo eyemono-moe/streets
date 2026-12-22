@@ -55,9 +55,27 @@
   "menu": {
     "label": "このユーザーの操作",
     "zap": "Zap する",
+    "share": "QR とリンク",
     "relays": "リレー設定",
     "addToList": "リストに追加",
     "unmute": "ミュートを解除",
     "mute": "ミュート"
+  },
+  "share": {
+    "title": {
+      "default": "このユーザーの QR とリンク",
+      "before": "",
+      "after": "さんの QR とリンク"
+    },
+    "format": "リンクの形式",
+    "hint": {
+      "streets": "Streets でこのユーザーを開くリンクです",
+      "njump": "Nostr のアプリを持っていない人もブラウザで閲覧できるリンクです",
+      "npub": "このユーザーの ID です",
+      "nprofile": "このユーザーの ID にリレー情報を含めたリンクです"
+    },
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした"
   }
 }
