@@ -17,6 +17,8 @@ const AuthorRelaysDialog = lazyPart(() => import("./AuthorRelaysDialog"));
 
 const AddToListDialog = lazyPart(() => import("../lists/AddToListDialog"));
 
+const ProfileShareDialog = lazyPart(() => import("./ProfileShareDialog"));
+
 export const ProfileMenuView: Component<{
   open?: boolean;
   mine: boolean;
@@ -30,6 +32,7 @@ export const ProfileMenuView: Component<{
   onMute: () => void;
   onOpenRelays: () => void;
   onAddToList: () => void;
+  onShare: () => void;
 }> = (props) => {
   return (
     <Menu.Root
@@ -41,6 +44,7 @@ export const ProfileMenuView: Component<{
         if (details.value === "relays") props.onOpenRelays();
         if (details.value === "mute") props.onMute();
         if (details.value === "add-to-list") props.onAddToList();
+        if (details.value === "share") props.onShare();
       }}
     >
       <Menu.Trigger
@@ -67,6 +71,13 @@ export const ProfileMenuView: Component<{
                 {t("profile.menu.zap")}
               </Menu.Item>
             </Show>
+            <Menu.Item value="share" class={menuItemClass}>
+              <span
+                class={`i-material-symbols:qr-code-2-rounded ${menuIconClass}`}
+                aria-hidden="true"
+              />
+              {t("profile.menu.share")}
+            </Menu.Item>
             <Menu.Item value="relays" class={menuItemClass}>
               <span
                 class={`i-material-symbols:hub-outline ${menuIconClass}`}
@@ -120,6 +131,7 @@ const ProfileMenu: Component<{ pubkey: string }> = (props) => {
   const details = useProfileDetails(() => props.pubkey);
   const [relaysOpen, setRelaysOpen] = createSignal(false);
   const [addingToList, setAddingToList] = createSignal(false);
+  const [sharing, setSharing] = createSignal(false);
   const target = (): MuteTarget => ({ type: "pubkey", value: props.pubkey });
   const mutedEntry = () =>
     mutes
@@ -154,7 +166,14 @@ const ProfileMenu: Component<{ pubkey: string }> = (props) => {
         onMute={toggleMute}
         onOpenRelays={() => setRelaysOpen(true)}
         onAddToList={() => setAddingToList(true)}
+        onShare={() => setSharing(true)}
       />
+      <Show when={sharing()}>
+        <ProfileShareDialog
+          pubkey={props.pubkey}
+          onClose={() => setSharing(false)}
+        />
+      </Show>
       <Show when={addingToList()}>
         <AddToListDialog
           pubkey={props.pubkey}

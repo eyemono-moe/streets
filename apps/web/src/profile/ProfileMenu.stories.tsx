@@ -15,6 +15,7 @@ const meta = {
     onMute: () => {},
     onOpenRelays: () => {},
     onAddToList: () => {},
+    onShare: () => {},
   },
 } satisfies Meta<typeof ProfileMenuView>;
 
