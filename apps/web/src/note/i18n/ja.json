@@ -164,6 +164,7 @@
     "zapUnavailable": "この人は Zap を受け取れません"
   },
   "eventMenu": {
+    "authorShare": "QR とリンク",
     "authorRelays": "リレー設定",
     "addToList": "リストに追加",
     "unmuteAuthor": "ミュートを解除",

@@ -164,6 +164,7 @@
     "zapUnavailable": "This person can't receive Zaps"
   },
   "eventMenu": {
+    "authorShare": "QR code & link",
     "authorRelays": "Relay settings",
     "addToList": "Add to list",
     "unmuteAuthor": "Unmute",

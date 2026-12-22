@@ -71,6 +71,10 @@ const AuthorRelaysDialog = lazyPart(
 
 const AddToListDialog = lazyPart(() => import("../lists/AddToListDialog"));
 
+const ProfileShareDialog = lazyPart(
+  () => import("../profile/ProfileShareDialog"),
+);
+
 const ClientDialog = lazyPart(() => import("./ClientDialog"));
 
 const DeleteEventDialog = lazyPart(() => import("./DeleteEventDialog"));
@@ -88,6 +92,12 @@ const authorRelaysItem = (): MenuItem => ({
   value: "author-relays",
   label: t("note.eventMenu.authorRelays"),
   icon: "i-material-symbols:hub-outline",
+});
+
+const authorShareItem = (): MenuItem => ({
+  value: "author-share",
+  label: t("note.eventMenu.authorShare"),
+  icon: "i-material-symbols:qr-code-2-rounded",
 });
 
 /**
@@ -346,7 +356,7 @@ const EventMenu: Component<{
       todo: lists === undefined,
     };
     // 自分はフォローできず、ミュートしても自分の投稿は隠さない。押せても意味が無いので出さない。
-    if (mine()) return [addToList, authorRelaysItem()];
+    if (mine()) return [addToList, authorShareItem(), authorRelaysItem()];
     const muted = authorMuteEntry() !== undefined;
     const muteAuthor: MenuItem[] =
       props.onMute && !muted
@@ -377,6 +387,7 @@ const EventMenu: Component<{
       },
       addToList,
       ...muteAuthor,
+      authorShareItem(),
       authorRelaysItem(),
     ];
   };
@@ -488,6 +499,9 @@ const EventMenu: Component<{
       case "author-relays":
         setAuthorRelays(true);
         break;
+      case "author-share":
+        setSharingAuthor(true);
+        break;
       case "client":
         setShowingClient(true);
         break;
@@ -510,6 +524,7 @@ const EventMenu: Component<{
   };
 
   const [authorRelays, setAuthorRelays] = createSignal(false);
+  const [sharingAuthor, setSharingAuthor] = createSignal(false);
   const client = () => clientOf(props.event);
   const [showingClient, setShowingClient] = createSignal(false);
   const [addingToList, setAddingToList] = createSignal(false);
@@ -758,6 +773,12 @@ const EventMenu: Component<{
         <AuthorRelaysDialog
           pubkey={props.event.pubkey}
           onClose={() => setAuthorRelays(false)}
+        />
+      </Show>
+      <Show when={sharingAuthor()}>
+        <ProfileShareDialog
+          pubkey={props.event.pubkey}
+          onClose={() => setSharingAuthor(false)}
         />
       </Show>
       <Show when={showingClient() && client()}>
