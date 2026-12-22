@@ -155,6 +155,9 @@ export const restoreNip46 = async (options: {
   scheduler?: Scheduler;
 }): Promise<Nip46Session> => {
   const clientSecret = hexToBytes(options.stored.clientSecret);
+  // 再接続の待ちは最大 60 秒まで延び、ping を待つ 10 秒より長い。残すと、リレーが
+  // 直っていても一度も繋がないまま時間切れになる。
+  options.pool.forgetFailures(options.stored.relays);
   const client = createNip46Client({
     pool: options.pool,
     clientSecret,
