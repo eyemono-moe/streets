@@ -41,7 +41,7 @@ const currentToaster = () => (isMultiColumn() ? multiToaster : singleToaster);
 // 元のタブの置き場所は変えたくないので、ピクチャーインピクチャーには別の置き場を持ち、同じ id で写す。
 const pipToaster = createAppToaster(false);
 // 写しの知らせは元の側が受ける。両方から呼ぶと、閉じた知らせが 2 回届く。
-const mirrored = (options: Parameters<AppToaster["create"]>[0]) => ({
+const mirrored = <T extends object>(options: T): T => ({
   ...options,
   onStatusChange: undefined,
 });
@@ -75,7 +75,14 @@ export const toaster: Pick<
     return id;
   },
   update: (id, options) => {
-    if (pipToaster.isVisible(id)) pipToaster.update(id, mirrored(options));
+    if (pipToaster.isVisible(id)) {
+      pipToaster.update(
+        id,
+        typeof options === "function"
+          ? (previous) => mirrored(options(previous))
+          : mirrored(options),
+      );
+    }
     return holding(id).update(id, options);
   },
   isVisible: (id) =>

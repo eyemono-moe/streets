@@ -9,14 +9,14 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@noble/curves": "^2.4.0",
-    "@noble/hashes": "^2.4.0",
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
     "@streets/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24",
-    "tsx": "^4.23.15",
-    "typescript": "7.0.2",
+    "tsx": "^4.23.16",
+    "typescript": "7.1.2",
     "vite-plus": "catalog:"
   }
 }

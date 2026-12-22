@@ -9,14 +9,14 @@
     "types:check": "CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler types --check --config ../../wrangler.jsonc worker-configuration.d.ts"
   },
   "dependencies": {
-    "@hono/valibot-validator": "0.6.1",
+    "@hono/valibot-validator": "0.6.3",
     "@streets/core": "workspace:*",
-    "hono": "4.13.13",
-    "valibot": "1.5.0"
+    "hono": "4.13.27",
+    "valibot": "1.6.0"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite-plus": "catalog:",
-    "wrangler": "4.152.0"
+    "wrangler": "4.176.1"
   }
 }
