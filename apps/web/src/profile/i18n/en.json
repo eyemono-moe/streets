@@ -69,10 +69,10 @@
     },
     "format": "Link format",
     "hint": {
-      "streets": "Opens this person in Streets",
-      "njump": "Readable in a browser, even without a Nostr app",
-      "npub": "This person's ID. Paste it into a Nostr app's search to find them",
-      "nprofile": "This person's ID plus where their posts are stored, so apps find them more easily"
+      "streets": "A link that opens this user in Streets.",
+      "njump": "A link anyone can view in a browser, even without a Nostr app.",
+      "npub": "This user's ID.",
+      "nprofile": "A link with this user's ID and relay information."
     },
     "copy": "Copy",
     "copied": "Copied",
