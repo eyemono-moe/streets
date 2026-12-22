@@ -57,7 +57,13 @@ export const ZapNoticeBody: Component<ZapNoticeProps> = (props) => {
         <>
           {/* ゆったりは 1 行目に誰から（投稿の見出しと同じ形）、2 行目に金額を大きく出す。
               高密度は金額を同じ行に詰め、入り切らないときは名前から縮める。 */}
-          <div class="flex min-w-0 items-center gap-2">
+          <div
+            class="flex min-w-0 items-center"
+            classList={{
+              "gap-2": props.size === "normal",
+              "gap-1.5": props.size === "compact",
+            }}
+          >
             <span
               class="i-material-symbols:bolt-rounded c-accent-5 shrink-0"
               classList={{
@@ -66,9 +72,10 @@ export const ZapNoticeBody: Component<ZapNoticeProps> = (props) => {
               }}
               aria-hidden="true"
             />
-            <Show when={props.size === "normal"}>
-              <Avatar pubkey={current().sender} size="compact" />
-            </Show>
+            <Avatar
+              pubkey={current().sender}
+              size={props.size === "normal" ? "compact" : "tiny"}
+            />
             <p
               class="c-secondary flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap"
               classList={{
