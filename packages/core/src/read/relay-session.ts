@@ -31,6 +31,9 @@ export const MAX_NOTICE_REFUSALS = 3;
 /** 接続の死は上限の断りではないので、枠の学習の対象にしない。 */
 const SOCKET_CLOSED = "socket closed";
 
+/** 何にも当たらず、すぐ EOSE が返る。ソケットが応えるかだけを見る。 */
+const PROBE_FILTER: RelayFilter = { ids: ["0".repeat(64)], limit: 1 };
+
 /** strfry は NOTICE、CLOSED で返すリレーもある。コード番号が無いので文面で見る。 */
 const isSubscriptionLimitMessage = (message: string): boolean =>
   message.toLowerCase().includes("too many concurrent");
@@ -341,6 +344,76 @@ export class RelaySession {
       this.#timer = null;
     }
     this.#options.clearFailures();
+    this.#reconnect();
+  }
+
+  /**
+   * ソケットがまだ応えるかを、何にも当たらない REQ の返事で確かめ、応えなければ
+   * 死んだものとして張り直す。iOS では裏にいる間にソケットが、閉じた知らせも無く
+   * 死ぬ。開いたままに見えるので、`retryNow()` では張り直されない。
+   * 繋がっていなければ、再接続の待ちを飛ばしてすぐ繋ぎにいく。
+   */
+  probe(timeoutMs: number): void {
+    const connection = this.#connection;
+    if (!connection) {
+      if (this.#timer !== null) {
+        this.#options.scheduler.clearTimeout(this.#timer);
+        this.#timer = null;
+      }
+      this.#reconnect();
+      return;
+    }
+    // 開く前のソケットは、まだ返事を返せない。
+    if (!this.#opened) return;
+    const { scheduler } = this.#options;
+    let settled = false;
+    let subscription: RelaySubscription | undefined;
+    // 断られた（CLOSED）のも、ソケットが応えた証拠になる。
+    const answered = () => {
+      if (settled) return;
+      settled = true;
+      scheduler.clearTimeout(timer);
+      subscription?.close();
+    };
+    const timer = scheduler.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      subscription?.close();
+      if (this.#connection === connection) this.#abandon(connection);
+    }, timeoutMs);
+    subscription = connection.subscribe([PROBE_FILTER], {
+      onEvent: () => {},
+      onEose: answered,
+      onClosed: answered,
+    });
+    if (settled) subscription.close();
+  }
+
+  /**
+   * 応えないソケットを、死んだときと同じ形で捨てる。購読には `onClosed` を配ってから
+   * 張り直すので、呼び出し元は送った物を送り直せる（NIP-46 の依頼など）。
+   * 自分で見限ったので、失敗には数えない。
+   */
+  #abandon(connection: RelayConnection): void {
+    const lost = [...this.#entries].filter((entry) => entry.subscription);
+    for (const entry of lost) entry.subscription?.close();
+    this.#detachConnection();
+    this.#requeueAll();
+    for (const entry of lost) {
+      try {
+        entry.handlers.onClosed(SOCKET_CLOSED);
+      } catch (error) {
+        reportIsolated(
+          "RelaySession: an onClosed handler threw while abandoning a silent socket; isolating it so the remaining entries are still notified.",
+          error,
+        );
+      }
+    }
+    connection.close();
+    if (this.#linger) {
+      this.close();
+      return;
+    }
     this.#reconnect();
   }
 

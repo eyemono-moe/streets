@@ -6,6 +6,7 @@ import type {
   ConnectionPool,
   PooledSubscription,
 } from "../../read/connection-pool";
+import type { Scheduler } from "../../read/scheduler";
 import type { RelayUrl } from "../../relay/relay-connection";
 import { normalizeRelayUrl } from "../../relay/relay-url";
 import { MAX_NIP46_RELAYS } from "./bunker-uri";
@@ -144,6 +145,8 @@ export const startNostrConnect = (options: {
   /** 前に始めた試みを、同じ鍵・secret・リレーで待ち続ける。 */
   resume?: StoredNostrConnectAttempt;
   hooks?: Nip46ClientHooks;
+  /** 繋がった後の依頼（`get_public_key` など）を待つ時計。`createNip46Client` に渡す。 */
+  scheduler?: Scheduler;
   timeoutMs?: number;
   now?: () => number;
   setTimer?: typeof setTimeout;
@@ -263,6 +266,7 @@ export const startNostrConnect = (options: {
       remoteSignerPubkey,
       relays,
       hooks: options.hooks,
+      scheduler: options.scheduler,
     });
     finishing = client;
     try {

@@ -369,6 +369,17 @@ export class ConnectionPool {
     for (const url of [...this.#failures.keys()]) this.#clearFailures(url);
   }
 
+  /**
+   * 1 つの経路（署名器など）のソケットだけを確かめ、応えないものを張り直す。
+   * `retryNow()` と違い、ほかのリレーの再接続の待ちや失敗の記録には触れない。
+   */
+  probeLane(lane: ConnectionLane, timeoutMs: number): void {
+    const prefix = sessionKey("", lane);
+    for (const [key, session] of [...this.#pool]) {
+      if (key.startsWith(prefix)) session.probe(timeoutMs);
+    }
+  }
+
   resetAuthentication(): void {
     for (const session of [...this.#pool.values()]) {
       session.resetAuthentication();

@@ -499,3 +499,63 @@ describe("RelaySession の再接続", () => {
     expect(events.connects).toBe(1);
   });
 });
+
+describe("RelaySession.probe", () => {
+  const live = (connection: FakeRelayConnection | undefined) =>
+    connection?.subscriptions.filter((sub) => !sub.closed) ?? [];
+
+  it("返事が来れば、ソケットはそのまま使う", () => {
+    const { session, connections, clock, events } = createSession();
+    session.subscribe([{ kinds: [24_133] }], noopHandlers());
+    const first = connections.get(URL);
+
+    session.probe(3_000);
+    const probe = live(first).length - 1;
+    first?.emitEose(probe);
+    clock.advance(10_000);
+
+    expect(connections.get(URL)).toBe(first);
+    expect(first?.closed).toBe(false);
+    expect(live(first)).toHaveLength(1);
+    expect(events.connects).toBe(1);
+  });
+
+  it("返事が来なければ、死んだときと同じく onClosed を配って張り直す", () => {
+    const { session, connections, clock, events } = createSession();
+    const closed: string[] = [];
+    session.subscribe([{ kinds: [24_133] }], {
+      ...noopHandlers(),
+      onClosed: (reason) => closed.push(reason),
+    });
+    const first = connections.get(URL);
+
+    session.probe(3_000);
+    clock.advance(2_999);
+    expect(closed).toEqual([]);
+    clock.advance(1);
+
+    expect(closed).toEqual(["socket closed"]);
+    expect(first?.closed).toBe(true);
+    const second = connections.get(URL);
+    expect(second).not.toBe(first);
+    // 同じ購読を新しいソケットへ 1 本だけ送り直す。
+    expect(live(second).map((sub) => sub.filters)).toEqual([
+      [{ kinds: [24_133] }],
+    ]);
+    // 自分で見限ったので、失敗には数えない。
+    expect(events.failures).toBe(0);
+  });
+
+  it("再接続を待っているなら、待たずに繋ぎにいく", () => {
+    const { session, connections, events } = createSession();
+    session.subscribe([{ kinds: [24_133] }], noopHandlers());
+    connections.get(URL)?.close();
+    expect(session.waitingToReconnect).toBe(true);
+
+    session.probe(3_000);
+
+    expect(session.waitingToReconnect).toBe(false);
+    expect(events.connects).toBe(2);
+    expect(live(connections.get(URL))).toHaveLength(1);
+  });
+});
