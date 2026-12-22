@@ -5,6 +5,7 @@ import { type NostrEvent, computeEventId } from "../../nostr/event";
 import { ConnectionPool } from "../../read/connection-pool";
 import { createFakeClock } from "../../read/fake-clock";
 import { createPausableScheduler } from "../../read/pausable-scheduler";
+import { PUBLISH_TIMEOUT_MS } from "../../read/relay-session";
 import { FakeRelayConnection } from "../../relay/fake-relay-connection";
 import {
   NIP46_RPC_TIMEOUT_MS,
@@ -13,6 +14,7 @@ import {
   createNip46Client,
 } from "./client";
 import { conversationKey, decryptNip44, encryptNip44 } from "./nip44";
+import { restoreNip46 } from "./session";
 
 // iOS で裏へ回ると、ソケットは閉じた知らせも無く死に、タイマーも止まる。
 // 戻ったときの流れを、時計と接続を差し替えて再現する。
@@ -40,12 +42,30 @@ const signResponse = (content: string): NostrEvent => {
   };
 };
 
+/** 死んだ相手には閉じる握手が終わらず、送った物の結果が後から届く。 */
+class SilentRelayConnection extends FakeRelayConnection {
+  #rejects: ((error: Error) => void)[] = [];
+
+  override publish(event: NostrEvent): Promise<void> {
+    void super.publish(event);
+    return new Promise((_, reject) => this.#rejects.push(reject));
+  }
+
+  finishClosing(): void {
+    for (const reject of this.#rejects) reject(new Error("socket closed"));
+  }
+}
+
+const flush = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
 const setup = () => {
   const clock = createFakeClock();
-  const connections: FakeRelayConnection[] = [];
+  const connections: SilentRelayConnection[] = [];
   const pool = new ConnectionPool({
     connect: (url) => {
-      const connection = new FakeRelayConnection(url);
+      const connection = new SilentRelayConnection(url);
       connections.push(connection);
       return connection;
     },
@@ -158,5 +178,75 @@ describe("NIP-46 の依頼と、裏から戻ったとき", () => {
     t.clock.advance(NIP46_RPC_TIMEOUT_MS - 4_000);
     await pending;
     expect(failed).toBeInstanceOf(Error);
+  });
+
+  it("見限ったソケットへの送信が後から失敗しても、送り直した依頼を失敗させない", async () => {
+    const t = setup();
+    const [first] = t.connections;
+    if (!first) throw new Error("no connection");
+    t.goLive(first);
+    t.stayInBackground(5 * 60_000);
+    // 確かめている間は、まだ死んだソケットへ送ってしまう。
+    const signed = t.client.request("sign_event", ["{}"]);
+    signed.catch(() => {});
+    const [sent] = t.requestsOn(first);
+    t.clock.advance(NIP46_SOCKET_PROBE_MS);
+    const second = t.connections[1];
+    if (!second) throw new Error("did not reconnect");
+    t.goLive(second);
+
+    first.finishClosing();
+    await flush();
+
+    t.respond(second, sent?.id ?? "", "signed");
+    await expect(signed).resolves.toBe("signed");
+  });
+
+  it("送信の OK を待つ時間が裏で過ぎても、依頼を失敗させずに送り直す", async () => {
+    const t = setup();
+    const [first] = t.connections;
+    if (!first) throw new Error("no connection");
+    t.goLive(first);
+    const signed = t.client.request("sign_event", ["{}"]);
+    signed.catch(() => {});
+    const [sent] = t.requestsOn(first);
+
+    t.stayInBackground(PUBLISH_TIMEOUT_MS * 2);
+    await flush();
+    t.clock.advance(NIP46_SOCKET_PROBE_MS);
+    const second = t.connections[1];
+    if (!second) throw new Error("did not reconnect");
+    t.goLive(second);
+
+    t.respond(second, sent?.id ?? "", "signed");
+    await expect(signed).resolves.toBe("signed");
+  });
+
+  it("復元は、前の失敗で延びた再接続の待ちを飛ばしてすぐ繋ぐ", async () => {
+    const t = setup();
+    for (let i = 0; i < 6; i++) {
+      t.connections.at(-1)?.die();
+      t.clock.advance(60_000);
+    }
+    t.connections.at(-1)?.die();
+    t.client.close();
+    const before = t.connections.length;
+
+    const restored = restoreNip46({
+      pool: t.pool,
+      stored: {
+        version: 3,
+        clientSecret: bytesToHex(CLIENT_SECRET),
+        remoteSignerPubkey: REMOTE_PUBKEY,
+        userPubkey: REMOTE_PUBKEY,
+        relays: [RELAY],
+        permissions: "",
+      },
+      scheduler: t.scheduler,
+    });
+    restored.catch(() => {});
+
+    expect(t.connections).toHaveLength(before + 1);
+    t.pool.dispose();
   });
 });

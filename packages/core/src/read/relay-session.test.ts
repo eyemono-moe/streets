@@ -558,4 +558,21 @@ describe("RelaySession.probe", () => {
     expect(events.connects).toBe(2);
     expect(live(connections.get(URL))).toHaveLength(1);
   });
+
+  it("すぐ繋ぎにいって失敗しても、次の待ちは最初の長さから数える", () => {
+    const { session, connections, clock, events } = createSession();
+    session.subscribe([{ kinds: [24_133] }], noopHandlers());
+    for (let i = 0; i < 6; i++) {
+      connections.get(URL)?.close();
+      clock.advance(60_000);
+    }
+    connections.get(URL)?.close();
+
+    session.probe(3_000);
+    const connects = events.connects;
+    connections.get(URL)?.close();
+    clock.advance(1_000);
+
+    expect(events.connects).toBe(connects + 1);
+  });
 });

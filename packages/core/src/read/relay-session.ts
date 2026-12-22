@@ -65,6 +65,14 @@ export const reconnectDelayMs = (failures: number): number =>
  */
 export const PUBLISH_TIMEOUT_MS = 10_000;
 
+/** リレーが断ったのではなく、届いたかどうかが分からないまま待つのをやめた。 */
+export class PublishTimeoutError extends Error {
+  constructor(url: RelayUrl) {
+    super(`publish timed out for ${url} after ${PUBLISH_TIMEOUT_MS}ms`);
+    this.name = "PublishTimeoutError";
+  }
+}
+
 /** publish は購読の記録に相乗りして接続を保つ。REQ は送らないので呼ばれない。 */
 const PUBLISH_ONLY_HANDLERS: RelaySubscriptionHandlers = {
   onEvent: () => {},
@@ -311,11 +319,7 @@ export class RelaySession {
         if (settled) return;
         settled = true;
         release();
-        reject(
-          new Error(
-            `publish timed out for ${url} after ${PUBLISH_TIMEOUT_MS}ms`,
-          ),
-        );
+        reject(new PublishTimeoutError(url));
       }, PUBLISH_TIMEOUT_MS);
 
       connection.publish(event).then(
@@ -360,6 +364,8 @@ export class RelaySession {
         this.#options.scheduler.clearTimeout(this.#timer);
         this.#timer = null;
       }
+      // 記録を残すと、電波が戻る直前の 1 回が失敗しただけで、次まで最大 90 秒空く。
+      this.#options.clearFailures();
       this.#reconnect();
       return;
     }

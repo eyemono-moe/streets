@@ -9,6 +9,7 @@ import type {
   ConnectionPool,
   PooledSubscription,
 } from "../../read/connection-pool";
+import { PublishTimeoutError } from "../../read/relay-session";
 import { type Scheduler, defaultScheduler } from "../../read/scheduler";
 import type { RelayUrl } from "../../relay/relay-connection";
 import { conversationKey, decryptNip44, encryptNip44 } from "./nip44";
@@ -57,8 +58,12 @@ type Pending = {
   reject: (error: Error) => void;
   timer: Timer;
   aliveCheck?: Timer;
-  /** いまのソケットで送ったリレー。ソケットが切れたら外し、繋ぎ直したら送り直す。 */
-  sentOn: Set<RelayUrl>;
+  /**
+   * いまのソケットで送ったリレーと、その送信の印。ソケットが切れたら外し、繋ぎ直したら
+   * 送り直す。リレーだけを覚えると、見限ったソケットへの送信が後から失敗したとき、
+   * 送り直した分の失敗と区別できない。
+   */
+  sentOn: Map<RelayUrl, symbol>;
   /** 送ったが断られたリレー。全部に断られたら待たずに失敗させる。 */
   refusedBy: Set<RelayUrl>;
 };
@@ -267,9 +272,15 @@ export const createNip46Client = (options: {
     }, timeoutMs);
 
   const send = (id: string, request: Pending, relay: RelayUrl) => {
-    request.sentOn.add(relay);
-    options.pool.publish(relay, request.event, SIGNER_LANE).catch(() => {
-      if (pending.get(id) !== request || !request.sentOn.has(relay)) return;
+    const attempt = Symbol();
+    request.sentOn.set(relay, attempt);
+    options.pool.publish(relay, request.event, SIGNER_LANE).catch((error) => {
+      if (pending.get(id) !== request) return;
+      if (request.sentOn.get(relay) !== attempt) return;
+      // OK が来ないだけなら断られたとは限らない。裏にいる間もこの待ちは進むので、
+      // 断られたことにすると、ソケットを確かめて送り直す前に依頼が失敗する。
+      // 本当に届いていなければ、依頼そのものの時間切れで失敗する。
+      if (error instanceof PublishTimeoutError) return;
       request.refusedBy.add(relay);
       if (!currentRelays.every((url) => request.refusedBy.has(url))) return;
       drop(id, request);
@@ -419,7 +430,7 @@ export const createNip46Client = (options: {
           requestOptions.timeoutMs ??
             (approval ? NIP46_APPROVAL_TIMEOUT_MS : NIP46_RPC_TIMEOUT_MS),
         ),
-        sentOn: new Set(),
+        sentOn: new Map(),
         refusedBy: new Set(),
       };
       // 繋ぐ前の署名器は、知らない相手の ping に答えないことがある。

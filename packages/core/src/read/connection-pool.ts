@@ -370,6 +370,14 @@ export class ConnectionPool {
   }
 
   /**
+   * 次の接続を、再接続の待ちを挟まずに始めさせる。窓口が残っていないリレーの待ちは
+   * `probeLane()` では消せない。
+   */
+  forgetFailures(urls: readonly RelayUrl[]): void {
+    for (const url of urls) this.#clearFailures(url);
+  }
+
+  /**
    * 1 つの経路（署名器など）のソケットだけを確かめ、応えないものを張り直す。
    * `retryNow()` と違い、ほかのリレーの再接続の待ちや失敗の記録には触れない。
    */
