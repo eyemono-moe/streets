@@ -50,6 +50,7 @@ const LAYERS = {
   base: [
     "read/scheduler.ts",
     "read/fake-clock.ts",
+    "read/pausable-scheduler.ts",
     "read/default-relays.ts",
     "read/filter-match.ts",
     "read/sorted-events.ts",

@@ -2,6 +2,7 @@ import { schnorr } from "@noble/curves/secp256k1.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { type NostrEvent, computeEventId } from "../../nostr/event";
+import { defaultScheduler } from "../../read/scheduler";
 import type { RelaySubscriptionHandlers } from "../../relay/relay-connection";
 import {
   NIP46_APPROVAL_TIMEOUT_MS,
@@ -65,7 +66,7 @@ const setup = (
     clientSecret: CLIENT_SECRET,
     remoteSignerPubkey: REMOTE_PUBKEY,
     relays: ["wss://relay.example/"],
-    now: () => 1_000,
+    scheduler: { ...defaultScheduler, now: () => 1_000 },
     hooks,
   });
   return {

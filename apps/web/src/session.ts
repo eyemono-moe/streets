@@ -1,5 +1,6 @@
 import { MessageError } from "@streets/core/i18n/message";
 import type { ConnectionPool } from "@streets/core/read/connection-pool";
+import { createPausableScheduler } from "@streets/core/read/pausable-scheduler";
 import type { RelayUrl } from "@streets/core/relay/relay-connection";
 import { createActiveSigner } from "@streets/core/signer/active-signer";
 import {
@@ -28,6 +29,7 @@ import {
   type BunkerConnection,
   parseBunkerUri,
 } from "@streets/core/signer/nip46/bunker-uri";
+import { checkSignerSockets } from "@streets/core/signer/nip46/client";
 import {
   NOSTRCONNECT_ATTEMPT_STORAGE_KEY,
   NostrConnectCancelledError,
@@ -135,6 +137,9 @@ export const createSession = (
   onCleanup(stopNip07Watch);
 
   const hooks = { onAuthUrl: (url: URL | undefined) => setAuthUrl(url) };
+  // 署名器を待つ時間に、裏にいた時間を数えない。
+  const signerClock = createPausableScheduler();
+  if (document.hidden) signerClock.pause();
 
   const run = async (
     task: () => Promise<void>,
@@ -218,6 +223,7 @@ export const createSession = (
                 bunker,
                 hooks,
                 metadataUrl: location.origin,
+                scheduler: signerClock,
               }),
             ),
           );
@@ -249,6 +255,7 @@ export const createSession = (
         image: new URL("/icon-192.png", location.origin).href,
       },
       hooks,
+      scheduler: signerClock,
     });
     pendingAttempt.write(saveNostrConnectAttempt(attempt.stored));
     const done = attempt.session.then(
@@ -324,7 +331,12 @@ export const createSession = (
       try {
         activate(
           nip46Connection(
-            await restoreNip46({ pool, stored: login.session, hooks }),
+            await restoreNip46({
+              pool,
+              stored: login.session,
+              hooks,
+              scheduler: signerClock,
+            }),
           ),
         );
       } catch (e) {
@@ -357,15 +369,17 @@ export const createSession = (
     }
   };
 
-  // 署名器のアプリへ切り替えて戻ってきたら、押させずに繋ぎ直す。
-  // 裏にいる間に切れたソケットは再接続を最大 60 秒遅らせるので、待たずに張り直す。
+  // 署名器のアプリへ切り替えて戻ってきたら、押させずに繋ぎ直す。確かめるのは
+  // 署名器のソケットだけ。全リレーを張り直すと、繋がらないリレーへの再接続の待ちが
+  // 戻るたびに最初からになる。
   const retryOnReturn = () => {
-    if (document.hidden) return;
-    const disconnected = state.status === "disconnected";
-    if (connection?.stored.method === "nip46" || disconnected) {
-      pool.retryNow();
+    if (document.hidden) {
+      signerClock.pause();
+      return;
     }
-    if (disconnected) restore();
+    signerClock.resume();
+    checkSignerSockets(pool);
+    if (state.status === "disconnected") restore();
   };
   document.addEventListener("visibilitychange", retryOnReturn);
   onCleanup(() =>

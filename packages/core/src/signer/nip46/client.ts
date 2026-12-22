@@ -9,6 +9,7 @@ import type {
   ConnectionPool,
   PooledSubscription,
 } from "../../read/connection-pool";
+import { type Scheduler, defaultScheduler } from "../../read/scheduler";
 import type { RelayUrl } from "../../relay/relay-connection";
 import { conversationKey, decryptNip44, encryptNip44 } from "./nip44";
 
@@ -63,6 +64,17 @@ type Pending = {
 };
 
 const SIGNER_LANE = { lane: "signer" } as const;
+
+/**
+ * 画面に戻ったとき、署名器とのソケットが応えるかを待つ上限。裏にいる間に死んだ
+ * ソケットは、閉じた知らせを出さないまま依頼を飲み込むので、待ちきれなければ張り直す。
+ * 張り直すと、返事の来ていない依頼は送り直される（`onLive`）。
+ */
+export const NIP46_SOCKET_PROBE_MS = 3_000;
+
+export const checkSignerSockets = (
+  pool: Pick<ConnectionPool, "probeLane">,
+): void => pool.probeLane(SIGNER_LANE.lane, NIP46_SOCKET_PROBE_MS);
 
 /**
  * 失敗したときの通り道の様子。同じ「時間切れ」でも、購読が届かなかったのか、
@@ -215,15 +227,16 @@ export const createNip46Client = (options: {
   remoteSignerPubkey: string;
   relays: readonly RelayUrl[];
   hooks?: Nip46ClientHooks;
-  now?: () => number;
-  setTimer?: typeof setTimeout;
-  clearTimer?: typeof clearTimeout;
+  /** 依頼を待つ時間を数える。裏にいる間を数えない時計を渡す（`createPausableScheduler`）。 */
+  scheduler?: Scheduler;
 }): Nip46Client => {
   const clientPubkey = bytesToHex(schnorr.getPublicKey(options.clientSecret));
   const key = conversationKey(options.clientSecret, options.remoteSignerPubkey);
-  const now = options.now ?? Date.now;
-  const setTimer = options.setTimer ?? setTimeout;
-  const clearTimer = options.clearTimer ?? clearTimeout;
+  const scheduler = options.scheduler ?? defaultScheduler;
+  const now = () => scheduler.now();
+  const setTimer = (callback: () => void, delayMs: number) =>
+    scheduler.setTimeout(callback, delayMs);
+  const clearTimer = (handle: Timer) => scheduler.clearTimeout(handle);
   const pending = new Map<string, Pending>();
   let currentRelays = [...options.relays];
   let subscriptions: PooledSubscription[] = [];

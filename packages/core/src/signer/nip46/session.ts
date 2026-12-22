@@ -1,6 +1,7 @@
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import type { ConnectionPool } from "../../read/connection-pool";
+import type { Scheduler } from "../../read/scheduler";
 import { normalizeRelayUrl } from "../../relay/relay-url";
 import type { Signer } from "../signer";
 import { type BunkerConnection, MAX_NIP46_RELAYS } from "./bunker-uri";
@@ -87,6 +88,7 @@ export const connectNip46 = async (options: {
   bunker: BunkerConnection;
   hooks?: Nip46ClientHooks;
   metadataUrl: string;
+  scheduler?: Scheduler;
 }): Promise<Nip46Session> => {
   const clientSecret = secp256k1.utils.randomSecretKey();
   const client = createNip46Client({
@@ -95,6 +97,7 @@ export const connectNip46 = async (options: {
     remoteSignerPubkey: options.bunker.remoteSignerPubkey,
     relays: options.bunker.relays,
     hooks: options.hooks,
+    scheduler: options.scheduler,
   });
   try {
     await client.request("connect", [
@@ -149,6 +152,7 @@ export const restoreNip46 = async (options: {
   pool: ConnectionPool;
   stored: StoredNip46SessionV3;
   hooks?: Nip46ClientHooks;
+  scheduler?: Scheduler;
 }): Promise<Nip46Session> => {
   const clientSecret = hexToBytes(options.stored.clientSecret);
   const client = createNip46Client({
@@ -157,6 +161,7 @@ export const restoreNip46 = async (options: {
     remoteSignerPubkey: options.stored.remoteSignerPubkey,
     relays: options.stored.relays,
     hooks: options.hooks,
+    scheduler: options.scheduler,
   });
   try {
     const userPubkey = await resumeSession(client, options.stored);
