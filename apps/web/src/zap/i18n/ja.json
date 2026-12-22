@@ -39,6 +39,10 @@
   },
   "notice": {
     "sats": "{{ amount }} sats",
-    "from": "から"
+    "from": "から",
+    "unverified": {
+      "label": "確かめていない Zap",
+      "text": "この Zap が本当に支払われたかは確かめていません。金額が偽られていることもあります。"
+    }
   }
 }

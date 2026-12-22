@@ -39,6 +39,10 @@
   },
   "notice": {
     "sats": "{{ amount }} sats",
-    "from": "from"
+    "from": "from",
+    "unverified": {
+      "label": "Unverified zap",
+      "text": "Streets hasn't checked that this zap was really paid. The amount may be fake."
+    }
   }
 }

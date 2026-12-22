@@ -125,7 +125,8 @@
     "unsupported": "未対応のイベントです（kind:{{ kind }}）",
     "unavailable": "読み込めませんでした",
     "broken": "この投稿を表示できませんでした",
-    "brokenWithKind": "この投稿を表示できませんでした（kind:{{ kind }}）"
+    "brokenWithKind": "この投稿を表示できませんでした（kind:{{ kind }}）",
+    "unreadableZap": "Zap の受領ですが、中身が壊れているため読めません"
   },
   "eventActions": {
     "reply": "返信",
