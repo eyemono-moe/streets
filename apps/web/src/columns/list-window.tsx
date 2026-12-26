@@ -9,7 +9,8 @@ export type ListWindow = {
   /** 新しい側を捨てて上限を付けている間は、届いた束の一番上へ飛ばずに読んでいる行に留まる。 */
   followsStart: boolean;
   pending: readonly NewerItem[];
-  latest: () => void;
+  /** 新しい側を捨てているときだけある。いちばん新しいところから読み直す。 */
+  latest: (() => void) | undefined;
   onAtStart: (atStart: boolean) => void;
 };
 
@@ -30,7 +31,9 @@ export const listWindow = (
       author: event.pubkey,
     }));
   },
-  latest: () => section.jumpToLatest(),
+  get latest() {
+    return section.trimmedNewer() ? section.jumpToLatest : undefined;
+  },
   onAtStart: (atStart) => section.setAnchor(atStart ? "head" : "away"),
 });
 

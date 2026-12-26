@@ -28,6 +28,7 @@ import VirtualList, {
   type NewerItem,
   NewerItemsProvider,
   type NewerItemsReport,
+  scrollToStart,
 } from "../ui/VirtualList";
 import { ChatMessage, HiddenChatMessage } from "./ChatMessage";
 
@@ -124,7 +125,7 @@ type RowsProps = {
   onLoadNewer?: () => void;
   /** 一覧に入れずに溜めている新着。 */
   pending?: readonly NewerItem[];
-  /** 溜めた新着を順に取らず、いちばん新しいところから読み直す。 */
+  /** 新しい側を捨てているときだけある。いちばん新しいところから読み直す。 */
   onLatest?: () => void;
   /** 新しい端にいるかが変わったら知らせる。 */
   onAtNewest?: (atNewest: boolean) => void;
@@ -258,11 +259,12 @@ const NewestLastRows: Component<RowsProps> = (props) => {
   /** 一番下へ送っている途中。途中で発言が届いても、位置を保たずに下まで送り切る。 */
   let returning = false;
   const lastUnseen = createMemo<number>(
-    (previous) => (waiting() > 0 ? waiting() : previous),
+    (previous) =>
+      waiting() > 0 || props.onLatest !== undefined ? waiting() : previous,
     0,
   );
   const toBottom = () => {
-    if ((props.pending?.length ?? 0) > 0) props.onLatest?.();
+    props.onLatest?.();
     returning = true;
     scroller?.scrollTo({ top: 0, behavior: "smooth" });
     setUnseen(0);
@@ -364,7 +366,7 @@ const NewestLastRows: Component<RowsProps> = (props) => {
       <Presence
         lazyMount
         unmountOnExit
-        present={waiting() > 0}
+        present={waiting() > 0 || props.onLatest !== undefined}
         class="motion-pop pointer-events-none absolute inset-x-0 bottom-2 flex justify-center"
       >
         <Button
@@ -374,7 +376,9 @@ const NewestLastRows: Component<RowsProps> = (props) => {
           onClick={toBottom}
         >
           {/* 消えていく間に 0 件と出さない。 */}
-          {plural("chat.view.newMessages", lastUnseen())}
+          {lastUnseen() > 0
+            ? plural("chat.view.newMessages", lastUnseen())
+            : t("chat.view.latest")}
         </Button>
       </Presence>
     </div>
@@ -390,14 +394,14 @@ const NewestFirstRows: Component<RowsProps> = (props) => {
   let scroller: HTMLDivElement | undefined;
   let bottom: HTMLDivElement | undefined;
   const [newer, setNewer] = createSignal<readonly NewerItem[]>([]);
-  let latest: (() => void) | undefined;
+  const [latest, setLatest] = createSignal<() => void>();
   const reportNewer: NewerItemsReport = (_, report) => {
-    latest = report?.latest;
+    setLatest(() => report?.latest);
     setNewer(report?.items ?? []);
   };
   const notice = (): Newer | undefined => {
     const items = newer();
-    if (items.length === 0) return undefined;
+    if (items.length === 0 && !latest()) return undefined;
     return {
       noun: "message",
       count: items.length,
@@ -405,13 +409,8 @@ const NewestFirstRows: Component<RowsProps> = (props) => {
     };
   };
   const toTop = () => {
-    latest?.();
-    scroller?.scrollTo({
-      top: 0,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    latest()?.();
+    if (scroller) scrollToStart(scroller);
   };
 
   onMount(() => {

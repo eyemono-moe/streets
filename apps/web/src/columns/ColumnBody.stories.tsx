@@ -18,7 +18,7 @@ const ColumnBodyStory = () => {
   onMount(() => setReady(true));
   return (
     <div class="flex h-[400px] w-[360px] flex-col border-primary border-x bg-primary">
-      <ColumnBody columnId="story" scrollerRef={() => {}}>
+      <ColumnBody columnId="story" bodyRef={() => {}}>
         <Show when={ready()}>
           <VirtualList items={rows} itemKey={(row) => row.id} estimateSize={60}>
             {(row) => (

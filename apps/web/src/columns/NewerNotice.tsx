@@ -1,6 +1,6 @@
 import { Presence } from "@ark-ui/solid/presence";
 import { type Component, For, Show, createMemo } from "solid-js";
-import { plural } from "../i18n/locale";
+import { plural, t } from "../i18n/locale";
 import Avatar from "../note/Avatar";
 import Button from "../ui/Button";
 import type { NewerNoun } from "../ui/VirtualList";
@@ -9,6 +9,7 @@ import type { NewerNoun } from "../ui/VirtualList";
 const AUTHORS_SHOWN = 3;
 
 export type Newer = {
+  /** 0 は、届いたものは無いが、一覧の先頭がいちばん新しいところではないとき。 */
   count: number;
   noun: NewerNoun;
   /** 新しい順。同じ人が続いていてもよい。 */
@@ -45,23 +46,27 @@ const NewerNotice: Component<{
             onClick={() => props.onClick()}
           >
             <span class="inline-flex items-center gap-1.5 align-middle">
-              <span class="inline-flex items-center">
-                <For
-                  each={[...new Set(newer().authors)].slice(0, AUTHORS_SHOWN)}
-                >
-                  {(pubkey, index) => (
-                    <span
-                      class="flex rounded-1.5 ring-2 ring-accent-5"
-                      classList={{ "-ml-1.5": index() > 0 }}
-                    >
-                      <Avatar pubkey={pubkey} size="tiny" static />
-                    </span>
-                  )}
-                </For>
-              </span>
-              {plural(`columns.newer.${newer().noun}`, newer().count, {
-                count: newer().count > 99 ? "99+" : newer().count,
-              })}
+              <Show when={newer().authors.length > 0}>
+                <span class="inline-flex items-center">
+                  <For
+                    each={[...new Set(newer().authors)].slice(0, AUTHORS_SHOWN)}
+                  >
+                    {(pubkey, index) => (
+                      <span
+                        class="flex rounded-1.5 ring-2 ring-accent-5"
+                        classList={{ "-ml-1.5": index() > 0 }}
+                      >
+                        <Avatar pubkey={pubkey} size="tiny" static />
+                      </span>
+                    )}
+                  </For>
+                </span>
+              </Show>
+              {newer().count === 0
+                ? t("columns.newer.latest")
+                : plural(`columns.newer.${newer().noun}`, newer().count, {
+                    count: newer().count > 99 ? "99+" : newer().count,
+                  })}
             </span>
           </Button>
         )}

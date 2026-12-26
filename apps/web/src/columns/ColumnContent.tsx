@@ -22,13 +22,13 @@ import { readRoutingMode } from "../read-routing-setting";
 import { TabMemoryProvider } from "../ui/ColumnTabs";
 import { ColumnScope } from "./column-scope";
 import { type ColumnInputs, columnView } from "./column-views";
-import ColumnBody from "./ColumnBody";
+import ColumnBody, { type ColumnBodyHandle } from "./ColumnBody";
 import NeedsAccount from "./NeedsAccount";
 
 export type ColumnContentProps = ColumnInputs & {
   column: ColumnDef;
   readLayer: ReadLayer;
-  scrollerRef: (element: HTMLDivElement) => void;
+  bodyRef: (body: ColumnBodyHandle) => void;
   /**
    * 開いていたタブを、次に開いたときのために覚える。リロードしても残るデッキの
    * カラムだけが覚える（一時カラムや重ねた段は、開き直すと別のものになる）。
@@ -81,7 +81,7 @@ const ColumnContent: Component<ColumnContentProps> = (props) => {
           columnId={props.column.id}
           alerts={alerts()}
           scrollsInternally={view().scrollsInternally}
-          scrollerRef={props.scrollerRef}
+          bodyRef={props.bodyRef}
         >
           <Show
             when={props.signedIn || !columnNeedsAccount(props.column)}

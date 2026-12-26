@@ -84,6 +84,16 @@ export const 人が分からない: Story = {
   args: { count: 2, authors: [] },
 };
 
+/** 奥まで読んで新しい側を捨てたが、まだ何も届いていないとき。 */
+export const 最新へ戻る: Story = {
+  args: { count: 0, authors: [] },
+};
+
+export const 最新へ戻る_英語: Story = {
+  args: { count: 0, authors: [] },
+  globals: { locale: "en" },
+};
+
 export const 通知: Story = {
   args: {
     count: 3,

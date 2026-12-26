@@ -247,6 +247,7 @@ const meta = {
                 unreachable={props.unreachable}
                 onLoadOlder={() => feed?.loadOlder()}
                 newerPaging={props.newerPaging}
+                onLatest={props.newerPaging ? () => {} : undefined}
                 pending={Array.from({ length: props.pending ?? 0 }, (_, i) => ({
                   key: `pending-${i}`,
                   author: [other, mama, aimono][i % 3]?.pubkey,
@@ -366,6 +367,15 @@ export const 新しい発言を上に_発言が届き続ける: Story = {
 
 export const 新しい側を捨てた後に新着が届いた: Story = {
   args: { newerPaging: "idle", pending: 4 },
+};
+
+/** まだ何も届いていなくても、いちばん新しいところへ戻る入口を出す。 */
+export const 新しい側を捨てた: Story = {
+  args: { newerPaging: "idle" },
+};
+
+export const 新しい発言を上に_新しい側を捨てた: Story = {
+  args: { order: "newest-first", newerPaging: "idle" },
 };
 
 export const 新しい発言を読み込み中: Story = {
