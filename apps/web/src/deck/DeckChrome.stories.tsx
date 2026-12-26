@@ -2,7 +2,7 @@ import { TIMELINE_KINDS } from "@streets/core/deck/column-kinds";
 import type { ColumnDef } from "@streets/core/deck/deck";
 import { Show } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
-import { ColumnHeader } from "../columns/ColumnHeader";
+import { ColumnHeader, StackedColumnHeader } from "../columns/ColumnHeader";
 import avatarUrl from "../storybook/avatar-fixture.svg";
 import { EventSceneProvider } from "../storybook/EventScene";
 import { createStoryAuthor } from "../storybook/story-events";
@@ -66,6 +66,15 @@ const many: ColumnDef[] = [
     source: { kind: "search", query: `#${tag}` },
   })),
 ];
+
+const longTitled: ColumnDef = {
+  id: "long",
+  title: "",
+  source: {
+    kind: "search",
+    query: "猫と犬と写真をまとめて探すための、とても長い検索の言葉",
+  },
+};
 
 const meta = {
   title: "デッキ/ヘッダーとサイドバー",
@@ -133,6 +142,37 @@ export const 一時カラムのヘッダー: Story = {
           <div class="w-[360px] border-primary border-r">
             <ColumnAccentBar />
             <ColumnHeader column={home} open={false} grip onTitle={() => {}} />
+          </div>
+        </div>
+      </Mediates>
+    </EventSceneProvider>
+  ),
+};
+
+/**
+ * 重ねたカラムの見出し。矢印か「〜に戻る」を押すと戻り、題名を押すと先頭へ送る。
+ * 下は題名も戻り先も長く、幅の狭いカラム。
+ */
+export const 重ねたカラムのヘッダー: Story = {
+  render: () => (
+    <EventSceneProvider
+      scene={{ events: [viewer.profile(), friend.profile()] }}
+    >
+      <Mediates handle={() => true}>
+        <div class="flex flex-col items-start gap-4">
+          <div class="w-[360px] border-primary border-x">
+            <StackedColumnHeader
+              column={columns[3]!}
+              stacked={{ backTo: home }}
+              onTitle={() => {}}
+            />
+          </div>
+          <div class="w-[280px] border-primary border-x">
+            <StackedColumnHeader
+              column={longTitled}
+              stacked={{ backTo: longTitled }}
+              onTitle={() => {}}
+            />
           </div>
         </div>
       </Mediates>
