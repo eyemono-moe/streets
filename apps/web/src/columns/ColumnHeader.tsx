@@ -163,33 +163,50 @@ export const ColumnHeader: Component<{
 export const StackedColumnHeader: Component<{
   column: ColumnDef;
   stacked: StackedColumn;
+  onTitle: () => void;
 }> = (props) => {
   const dispatch = useDispatch();
   return (
-    <header class="flex h-11.25 shrink-0 items-center gap-2.5 border-primary border-b-1 bg-primary pr-3">
-      <button
-        type="button"
-        title={t("columns.header.back")}
-        class="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 self-stretch bg-transparent py-0 pr-0 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-5 focus-visible:ring-inset"
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- キーボードからは題名のボタンで先頭へ戻る
+    <header
+      class="flex h-11.25 shrink-0 items-center gap-2.5 border-primary border-b-1 bg-primary px-3"
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("button")) {
+          return;
+        }
+        props.onTitle();
+      }}
+    >
+      <IconButton
+        icon="i-material-symbols:chevron-left-rounded"
+        label={t("columns.header.back")}
         onClick={() => dispatch({ type: "stack/back" })}
-      >
-        <span
-          class="c-secondary grid size-6 shrink-0 place-items-center rounded-1.5 transition-colors group-hover:bg-secondary"
-          aria-hidden="true"
+      />
+      <div class="flex min-w-0 flex-1 flex-col self-stretch">
+        <button
+          type="button"
+          title={t("columns.header.scrollToTop")}
+          class="flex w-full flex-auto cursor-pointer items-end bg-transparent p-0 text-left"
+          onClick={() => props.onTitle()}
         >
-          <span class="i-material-symbols:chevron-left-rounded size-4.5" />
-        </span>
-        <span class="flex min-w-0 flex-1 flex-col">
           <h2 class="w-full truncate font-600 text-body">
             <ColumnTitle column={props.column} />
           </h2>
-          <p class="c-secondary w-full truncate text-caption">
+        </button>
+        {/* 矢印と同じ動きなので、キーボードの移動では止めない。 */}
+        <button
+          type="button"
+          tabindex={-1}
+          class="c-secondary flex max-w-full flex-auto cursor-pointer items-start self-start bg-transparent p-0 text-left hover:underline"
+          onClick={() => dispatch({ type: "stack/back" })}
+        >
+          <span class="w-full truncate text-caption">
             {t("columns.header.backToBefore")}
             <ColumnTitle column={props.stacked.backTo} />
             {t("columns.header.backToAfter")}
-          </p>
-        </span>
-      </button>
+          </span>
+        </button>
+      </div>
       <Show when={columnView(props.column.source).HeaderActions}>
         {(actions) => (
           <Dynamic component={actions()} source={props.column.source} />

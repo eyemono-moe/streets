@@ -150,7 +150,7 @@ export const 一時カラムのヘッダー: Story = {
 };
 
 /**
- * 重ねたカラムの見出し。矢印から題名・「〜に戻る」までが 1 つのボタンで、どこを押しても戻る。
+ * 重ねたカラムの見出し。矢印か「〜に戻る」を押すと戻り、題名を押すと先頭へ送る。
  * 下は題名も戻り先も長く、幅の狭いカラム。
  */
 export const 重ねたカラムのヘッダー: Story = {
@@ -164,12 +164,14 @@ export const 重ねたカラムのヘッダー: Story = {
             <StackedColumnHeader
               column={columns[3]!}
               stacked={{ backTo: home }}
+              onTitle={() => {}}
             />
           </div>
           <div class="w-[280px] border-primary border-x">
             <StackedColumnHeader
               column={longTitled}
               stacked={{ backTo: longTitled }}
+              onTitle={() => {}}
             />
           </div>
         </div>

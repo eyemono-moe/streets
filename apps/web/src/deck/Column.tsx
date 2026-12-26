@@ -184,7 +184,11 @@ const Column: Component<ColumnProps> = (props) => {
         }
       >
         {(stacked) => (
-          <StackedColumnHeader column={props.column} stacked={stacked()} />
+          <StackedColumnHeader
+            column={props.column}
+            stacked={stacked()}
+            onTitle={scrollToTop}
+          />
         )}
       </Show>
     </>
