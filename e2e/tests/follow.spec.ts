@@ -121,7 +121,7 @@ test("続けて2人をフォローしても、両方残る", async ({
   ).toBeVisible();
   // 閉じてから次の相手を探す —— 開いたままだと、次の `page.getByRole("dialog")`
   // が 2 つに当たってしまう。
-  await dialogA.getByRole("button", { name: "戻る", exact: true }).click();
+  await dialogA.getByRole("button", { name: /に戻る$/ }).click();
   await expect(dialogA).toBeHidden();
 
   const dialogB = await openUserColumn(page, bob);
