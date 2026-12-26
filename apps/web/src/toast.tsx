@@ -1,9 +1,23 @@
-import { Toast, Toaster, createToaster } from "@ark-ui/solid/toast";
-import { type Component, type JSX, Match, Show, Switch } from "solid-js";
+import {
+  Toast,
+  Toaster,
+  createToaster,
+  useToastContext,
+} from "@ark-ui/solid/toast";
+import {
+  type Component,
+  type JSX,
+  Match,
+  Show,
+  Switch,
+  onCleanup,
+} from "solid-js";
 import { isMultiColumn } from "./deck-layout-setting";
+import { trackSideDrag } from "./deck/menu-drag";
 import { pipOpen } from "./deck/pip-window";
 import { t } from "./i18n/locale";
 import SignerWaitToast, { type SignerWaitToastMeta } from "./SignerWaitToast";
+import { createToastDock } from "./toast-dock";
 import Button from "./ui/Button";
 import IconButton from "./ui/IconButton";
 import { Portal } from "./ui/Portal";
@@ -22,11 +36,21 @@ export const TROUBLE_DURATION_MS = 8000;
 type AppToaster = ReturnType<typeof createToaster>;
 
 /**
- * 1 列の表示では主な操作を下のバーに寄せているので、上の中央に出して重ねない。
+ * 1 列の表示では上に出さない。最新の投稿と、メニューや設定のある上のバーに重なる。
+ * 下の投稿ボタンやバーを避ける距離は、`NarrowToastStack` が測って CSS 変数で渡す。
  */
 export const createAppToaster = (wide: boolean): AppToaster =>
   createToaster({
-    placement: wide ? "bottom-end" : "top",
+    placement: wide ? "bottom-end" : "bottom",
+    offsets: wide
+      ? "1rem"
+      : {
+          top: "0px",
+          left: "0.75rem",
+          bottom: "var(--toast-bottom)",
+          // 測った距離には右の余白（ノッチ）も入っている。Ark UI が足す分を引いておく。
+          right: "calc(var(--toast-right) - env(safe-area-inset-right, 0px))",
+        },
     // 重ねて奥を少しだけ覗かせ、ポインタを乗せたら広げる。
     overlap: true,
     gap: 8,
@@ -37,7 +61,7 @@ export const createAppToaster = (wide: boolean): AppToaster =>
 const multiToaster = createAppToaster(true);
 const singleToaster = createAppToaster(false);
 const currentToaster = () => (isMultiColumn() ? multiToaster : singleToaster);
-// ピクチャーインピクチャーはカラム 1 本の幅で、右下には投稿のボタンがある。1 列の画面と同じく上に出す。
+// ピクチャーインピクチャーはカラム 1 本の幅で、1 列の画面と同じ出し方をする。
 // 元のタブの置き場所は変えたくないので、ピクチャーインピクチャーには別の置き場を持ち、同じ id で写す。
 const pipToaster = createAppToaster(false);
 // 写しの知らせは元の側が受ける。両方から呼ぶと、閉じた知らせが 2 回届く。
@@ -147,29 +171,78 @@ const CloseButton: Component = () => (
         {...trigger()}
         icon="i-material-symbols:close-rounded"
         label={t("app.toast.close")}
+        roomy
       />
     )}
   />
 );
+
+/** 左へ払うと、指に付いて動いて消える。途中で戻せば元の位置へ帰る。 */
+const useSwipeAway = () => {
+  const toast = useToastContext();
+  return (el: HTMLElement): void => {
+    const stop = trackSideDrag(el, {
+      toward: "left",
+      accepts: () => true,
+      width: () => el.offsetWidth,
+      move: (shown) => {
+        // 指を置いている間に時間が来て消えないようにする。
+        if (el.dataset.swiping === undefined) toast().pause();
+        el.dataset.swiping = "";
+        el.style.transform = `translateX(${(shown - 1) * 100}%)`;
+      },
+      end: (stay) => {
+        delete el.dataset.swiping;
+        if (stay) {
+          el.style.transform = "";
+          toast().resume();
+          return;
+        }
+        // Ark UI は閉じるときに下へ動かす。払った向きと混ざって斜めに抜けるので、縦は止める。
+        el.style.translate = getComputedStyle(el).translate;
+        el.style.transform = "translateX(calc(-100% - 1rem))";
+        toast().dismiss();
+      },
+    });
+    onCleanup(stop);
+  };
+};
 
 /**
  * 重なりの位置・大きさ・濃さは Ark UI が CSS 変数で渡すだけなので、ここで当てる。
  * 奥のトーストは手前と同じ高さに揃えられるので、中身は隠して枠だけを覗かせる。
  * 外枠ははみ出しを切らない。Ark UI が置く、トーストの間の隙間を埋める箱が外へ出ている。
  */
-const ToastCard: Component<{ children: JSX.Element }> = (props) => (
-  <Toast.Root class="w-80 max-w-[calc(100vw-2rem)] rounded-2 border border-control bg-primary shadow-[0_8px_24px_rgba(0,0,0,0.18)] [transition-property:translate,scale,opacity,height] duration-180 ease-out [scale:var(--scale)] [translate:var(--x)_var(--y)] h-[var(--height)] opacity-[var(--opacity)] z-[var(--z-index)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.6)]">
-    <div class="flex h-full items-start gap-2 overflow-hidden p-3 transition-opacity duration-150 [[data-overlap][data-sibling]>&]:opacity-0">
-      {props.children}
-    </div>
-  </Toast.Root>
-);
+const ToastCard: Component<{ narrow: boolean; children: JSX.Element }> = (
+  props,
+) => {
+  const swipeAway = useSwipeAway();
+  return (
+    <Toast.Root
+      ref={(el: HTMLElement) => {
+        if (props.narrow) swipeAway(el);
+      }}
+      class="rounded-2 border border-control bg-primary shadow-[0_8px_24px_rgba(0,0,0,0.18)] [transition-property:translate,transform,scale,opacity,height] duration-180 ease-out data-[swiping]:duration-0 [scale:var(--scale)] [translate:var(--x)_var(--y)] h-[var(--height)] opacity-[var(--opacity)] z-[var(--z-index)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
+      classList={{
+        "w-full max-w-100": props.narrow,
+        "w-80 max-w-[calc(100vw-2rem)]": !props.narrow,
+      }}
+    >
+      <div class="flex h-full items-start gap-2 overflow-hidden p-3 transition-opacity duration-150 [[data-overlap][data-sibling]>&]:opacity-0">
+        {props.children}
+      </div>
+    </Toast.Root>
+  );
+};
 
 /** `toaster` に積まれたトーストを並べる。ストーリーでは別の `toaster` を渡す。 */
-export const ToastStack: Component<{ toaster: AppToaster }> = (props) => (
+export const ToastStack: Component<{
+  toaster: AppToaster;
+  narrow?: boolean;
+}> = (props) => (
   <Toaster toaster={props.toaster}>
     {(toast) => (
-      <ToastCard>
+      <ToastCard narrow={props.narrow === true}>
         <Switch
           fallback={
             <>
@@ -257,6 +330,21 @@ export const ToastStack: Component<{ toaster: AppToaster }> = (props) => (
   </Toaster>
 );
 
+/** 1 列の画面とピクチャーインピクチャーの置き場。投稿ボタンの左か、下のバーや入力欄の上に出す。 */
+export const NarrowToastStack: Component<{ toaster: AppToaster }> = (props) => {
+  const dock = createToastDock();
+  return (
+    <div
+      style={{
+        "--toast-bottom": `${dock().bottom}px`,
+        "--toast-right": `${dock().right}px`,
+      }}
+    >
+      <ToastStack toaster={props.toaster} narrow />
+    </div>
+  );
+};
+
 /**
  * 画面のどこか 1 つに置く。トーストはここへ出る。`#root` は `isolation: isolate` で
  * 重なりを閉じているので、その中に置くとダイアログ（body 直下に出る）より後ろになる。
@@ -265,7 +353,7 @@ export const ToastStack: Component<{ toaster: AppToaster }> = (props) => (
 export const ErrorToaster: Component = () => (
   <Portal>
     <ToastStack toaster={multiToaster} />
-    <ToastStack toaster={singleToaster} />
+    <NarrowToastStack toaster={singleToaster} />
   </Portal>
 );
 
@@ -275,6 +363,6 @@ export const ErrorToaster: Component = () => (
  */
 export const PipToaster: Component = () => (
   <Portal>
-    <ToastStack toaster={pipToaster} />
+    <NarrowToastStack toaster={pipToaster} />
   </Portal>
 );

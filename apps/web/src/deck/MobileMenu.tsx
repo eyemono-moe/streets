@@ -16,7 +16,7 @@ import { useUserStatuses } from "../status/use-user-statuses";
 import { type UiEvent, useDispatch } from "../ui-events";
 import { Portal } from "../ui/Portal";
 import { FeedbackDialog, feedbackHref } from "./FeedbackDialog";
-import { trackMenuDrag } from "./menu-drag";
+import { trackSideDrag } from "./menu-drag";
 
 /** 開く・閉じる動きの長さ。閉じる動きを待ってから Dialog を閉じるのにも使う。 */
 const MENU_MOTION_MS = 180;
@@ -135,7 +135,7 @@ const MobileMenu: Component<{
   const profile = () => details()?.profile;
 
   const trackPush = (el: HTMLElement) => {
-    const stop = trackMenuDrag(el, {
+    const stop = trackSideDrag(el, {
       toward: "left",
       accepts: () => props.open,
       move: setPushing,

@@ -186,7 +186,7 @@ import DeckEndSpace from "./DeckEndSpace";
 import DeckStrip from "./DeckStrip";
 import DeckSyncNotice from "./DeckSyncNotice";
 import GuestMediator from "./GuestMediator";
-import { trackMenuDrag, scrollsBackFrom } from "./menu-drag";
+import { trackSideDrag, scrollsBackFrom } from "./menu-drag";
 import MobileMenu from "./MobileMenu";
 import { ComposeFab, MobileTabBar, MobileTopBar, Sidebar } from "./Nav";
 import NewDeckPanel from "./NewDeckPanel";
@@ -581,7 +581,7 @@ const DeckScreen: Component<{
     const mode = swipeMode();
     if (!el || mode === "loop") return;
     onCleanup(
-      trackMenuDrag(el, {
+      trackSideDrag(el, {
         toward: "right",
         accepts: (event) => {
           if (ui.panel !== undefined) return false;

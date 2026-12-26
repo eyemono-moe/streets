@@ -1,8 +1,16 @@
+import { TIMELINE_KINDS } from "@streets/core/deck/column-kinds";
+import type { ColumnDef } from "@streets/core/deck/deck";
 import type { RelayUrl } from "@streets/core/relay/relay-connection";
-import { onMount } from "solid-js";
+import { Show, onMount } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { ComposeFab, MobileTabBar } from "./deck/Nav";
 import { disconnectedToast } from "./SignerDisconnectedNotice";
-import { ToastStack, createAppToaster } from "./toast";
+import { EventSceneProvider } from "./storybook/EventScene";
+import { createStoryAuthor } from "./storybook/story-events";
+import { NarrowToastStack, ToastStack, createAppToaster } from "./toast";
+import { useToastObstacle } from "./toast-dock";
+import { Mediates } from "./ui-events";
+import { textInputClass } from "./ui/TextField";
 import type { WriteToastMeta } from "./WriteProgressToast";
 
 type Item = {
@@ -13,7 +21,60 @@ type Item = {
   action?: { label: string; onClick: () => void };
 };
 
-type Args = { wide: boolean; items: Item[] };
+type Args = {
+  wide: boolean;
+  items: Item[];
+  /** 狭い画面で、投稿ボタンの代わりに自分の入力欄を持つカラム（チャット）を見ている。 */
+  composer?: boolean;
+};
+
+const viewer = createStoryAuthor(57, { name: "me", displayName: "わたし" });
+const columns: ColumnDef[] = [
+  {
+    id: "home",
+    title: "ホーム",
+    source: { kind: "followees", kinds: [...TIMELINE_KINDS] },
+  },
+  {
+    id: "channel",
+    title: "さびれたスナック",
+    source: { kind: "channel", id: "a".repeat(64) },
+  },
+];
+
+const Composer = () => (
+  <div
+    ref={useToastObstacle("above")}
+    class="absolute inset-x-0 bottom-0 border-primary border-t bg-primary p-3"
+  >
+    <input
+      class={`${textInputClass} w-full`}
+      aria-label="メッセージ"
+      placeholder="メッセージを入力"
+    />
+  </div>
+);
+
+/** 狭い画面でトーストが避けるもの。避け方は実物を測って決まるので、本物の部品を置く。 */
+const NarrowScreen = (props: { composer?: boolean }) => (
+  <EventSceneProvider scene={{ events: [viewer.profile()], viewer }}>
+    <Mediates handle={() => true}>
+      <div class="flex h-dvh flex-col bg-secondary">
+        <div class="relative flex-1">
+          <p class="c-secondary p-6 text-body">背後にある画面</p>
+          <Show when={props.composer} fallback={<ComposeFab />}>
+            <Composer />
+          </Show>
+        </div>
+        <MobileTabBar
+          columns={columns}
+          temp={undefined}
+          active={props.composer ? "channel" : "home"}
+        />
+      </div>
+    </Mediates>
+  </EventSceneProvider>
+);
 
 /**
  * 消えないように出したまま並べる。配列の最後が手前に来る。
@@ -30,10 +91,20 @@ const Story = (props: Args) => {
     );
   });
   return (
-    <div class="h-dvh bg-secondary p-6">
-      <p class="c-secondary text-body">背後にある画面</p>
-      <ToastStack toaster={toaster} />
-    </div>
+    <Show
+      when={props.wide}
+      fallback={
+        <>
+          <NarrowScreen composer={props.composer} />
+          <NarrowToastStack toaster={toaster} />
+        </>
+      }
+    >
+      <div class="h-dvh bg-secondary p-6">
+        <p class="c-secondary text-body">背後にある画面</p>
+        <ToastStack toaster={toaster} />
+      </div>
+    </Show>
   );
 };
 
@@ -173,8 +244,29 @@ export const 長い理由: S = {
   },
 };
 
-/** 狭い画面では上の中央に出る。下には主な操作のバーがある。 */
-export const 狭い画面: S = {
-  args: { wide: false, items: [failed, saved] },
+const narrow = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** 狭い画面では投稿ボタンの左に出る。左へ払うと消える。 */
+export const 狭い画面: S = {
+  args: { wide: false, items: [failed] },
+  ...narrow,
+};
+
+export const 狭い画面_重なり: S = {
+  args: { wide: false, items: [failed, writing, saved] },
+  ...narrow,
+};
+
+/** 幅が狭いので折り返し、上へ伸びる。 */
+export const 狭い画面_長い理由: S = {
+  args: { wide: false, items: 長い理由.args?.items ?? [] },
+  ...narrow,
+};
+
+/** 自分の入力欄を持つカラムでは、入力欄の上に幅いっぱいで出る。 */
+export const 狭い画面_入力欄のあるカラム: S = {
+  args: { wide: false, composer: true, items: [failed] },
+  ...narrow,
 };
