@@ -9,19 +9,21 @@ export const menuWidth = (view: Window): number =>
   Math.min(300, view.innerWidth * 0.85);
 
 /**
- * 指でメニューを引き出す・押し戻すのを追う。`toward` は動かす向き（右なら開く、左なら閉じる）。
+ * 指でメニューやトーストを引き出す・押し戻すのを追う。`toward` は動かす向き（右なら出す、左なら片付ける）。
  * 外す関数を返す。
  *
  * Solid の `onTouchMove` は使わない。document に置かれる受け口は passive になり、
  * メニューを動かしている間の縦のスクロールを止められない。
  */
-export const trackMenuDrag = (
+export const trackSideDrag = (
   el: HTMLElement,
   options: {
     toward: "left" | "right";
     /** 指を置いたときに、この払い方として追うか。 */
     accepts: (event: TouchEvent) => boolean;
-    /** メニューの出ている割合（0〜1）が変わった。 */
+    /** 動かすものの幅。省くとメニューの幅。 */
+    width?: () => number;
+    /** 出ている割合（0〜1）が変わった。 */
     move: (progress: number) => void;
     /** 指を離した。開いたままにするか。 */
     end: (open: boolean, progress: number) => void;
@@ -34,7 +36,8 @@ export const trackMenuDrag = (
   let velocity = 0;
   let progress = base;
 
-  const width = () => menuWidth(el.ownerDocument.defaultView ?? window);
+  const width =
+    options.width ?? (() => menuWidth(el.ownerDocument.defaultView ?? window));
 
   const onStart = (event: TouchEvent) => {
     const touch = event.touches[0];

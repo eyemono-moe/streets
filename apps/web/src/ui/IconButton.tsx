@@ -39,6 +39,8 @@ export type IconButtonProps = Omit<
   circle?: boolean;
   /** 入っている状態（お気に入りに入れた、など）。アイコンをアクセント色にする。 */
   active?: boolean;
+  /** 見た目の大きさはそのままで、指で押せる範囲を外へ広げる（`sm` で 44px）。周りに押すものが無いところで使う。 */
+  roomy?: boolean;
 };
 
 /**
@@ -53,6 +55,7 @@ const IconButton: Component<IconButtonProps> = (props) => {
     "size",
     "circle",
     "active",
+    "roomy",
     "class",
     "type",
     "title",
@@ -71,6 +74,9 @@ const IconButton: Component<IconButtonProps> = (props) => {
         own.circle ? "rounded-full" : "",
         VARIANT[own.variant ?? "ghost"],
         own.active ? "!c-accent-5" : "",
+        own.roomy
+          ? "relative before:absolute before:-inset-2.5 before:content-empty"
+          : "",
         own.class ?? "",
       ]
         .filter(Boolean)

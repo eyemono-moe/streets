@@ -5,6 +5,7 @@ import { ColumnHeaderActions } from "../columns/ColumnHeader";
 import { t } from "../i18n/locale";
 import { ariaKeyShortcuts, shortcutTitle } from "../keymap";
 import Avatar from "../note/Avatar";
+import { useToastObstacle } from "../toast-dock";
 import { tourTarget } from "../tour/tour-target";
 import { useDispatch } from "../ui-events";
 import IconButton from "../ui/IconButton";
@@ -162,8 +163,10 @@ export const Sidebar: Component<{
 /** 狭い画面の右下に浮かぶ、ノートを書くボタン。 */
 export const ComposeFab: Component = () => {
   const dispatch = useDispatch();
+  const avoid = useToastObstacle("beside");
   return (
     <button
+      ref={avoid}
       type="button"
       {...tourTarget("compose")}
       aria-label={t("deck.nav.openCompose")}
@@ -262,6 +265,7 @@ export const MobileTabBar: Component<{
   active: string | undefined;
 }> = (props) => {
   const dispatch = useDispatch();
+  const avoid = useToastObstacle("above");
   let strip: HTMLDivElement | undefined;
   // 選んだカラムのタブを、帯の中に見えるように送る。
   createEffect(() => {
@@ -352,6 +356,7 @@ export const MobileTabBar: Component<{
   return (
     // 下から上がるパネルより上に描く（位置を持たせ、DOM の順で重ねる）。
     <nav
+      ref={avoid}
       aria-label={t("deck.nav.columns")}
       class="relative shrink-0 border-primary border-t bg-primary pb-[env(safe-area-inset-bottom)]"
     >

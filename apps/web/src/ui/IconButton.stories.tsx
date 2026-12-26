@@ -41,6 +41,16 @@ type Story = StoryObj<typeof meta>;
 
 export const 単体: Story = {};
 
+/** 見た目は `sm` のまま、押せる範囲だけ 44px にする。枠は範囲を見せるために描いている。 */
+export const 押せる範囲を広げる: Story = {
+  args: { roomy: true, class: "before:border before:border-control" },
+  render: (args) => (
+    <div class="p-6">
+      <IconButton {...args} />
+    </div>
+  ),
+};
+
 /** 種類 × 大きさ。押せない状態と、入っている状態（active）も並べる。 */
 export const 一覧: Story = {
   render: () => (

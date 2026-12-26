@@ -26,7 +26,7 @@ const notes = [
   friend.note(
     "投稿のパネルはピクチャーインピクチャーいっぱいに開き、閉じるとカラムに戻る。",
   ),
-  friend.note("トーストは上に出るので、右下のボタンと重ならない。"),
+  friend.note("トーストはボタンの左に出るので、重ならない。"),
 ];
 
 const home: ColumnDef = {

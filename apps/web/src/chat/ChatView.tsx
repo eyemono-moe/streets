@@ -21,6 +21,7 @@ import NewerNotice, { type Newer } from "../columns/NewerNotice";
 import NewerLoader from "../deck/NewerLoader";
 import { locale, plural, t } from "../i18n/locale";
 import type { EventSize } from "../note/Event";
+import { useToastObstacle } from "../toast-dock";
 import Button from "../ui/Button";
 import { holdsScroll } from "../ui/scroll-hold";
 import VirtualList, {
@@ -484,25 +485,31 @@ const NewestFirstRows: Component<RowsProps> = (props) => {
  */
 const ChatView: Component<
   RowsProps & { order: ChatOrder; composer: JSX.Element }
-> = (props) => (
-  <div class="flex min-h-0 flex-1 flex-col">
-    <Show
-      when={props.order === "newest-first"}
-      fallback={
-        <>
-          <NewestLastRows {...props} />
-          <div class="flex shrink-0 flex-col border-primary border-t">
-            {props.composer}
-          </div>
-        </>
-      }
-    >
-      <div class="flex shrink-0 flex-col border-primary border-b">
-        {props.composer}
-      </div>
-      <NewestFirstRows {...props} />
-    </Show>
-  </div>
-);
+> = (props) => {
+  const avoidComposer = useToastObstacle("above");
+  return (
+    <div class="flex min-h-0 flex-1 flex-col">
+      <Show
+        when={props.order === "newest-first"}
+        fallback={
+          <>
+            <NewestLastRows {...props} />
+            <div
+              ref={avoidComposer}
+              class="flex shrink-0 flex-col border-primary border-t"
+            >
+              {props.composer}
+            </div>
+          </>
+        }
+      >
+        <div class="flex shrink-0 flex-col border-primary border-b">
+          {props.composer}
+        </div>
+        <NewestFirstRows {...props} />
+      </Show>
+    </div>
+  );
+};
 
 export default ChatView;
