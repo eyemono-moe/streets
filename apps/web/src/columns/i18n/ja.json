@@ -23,6 +23,7 @@
     "login": "ログインする"
   },
   "newer": {
+    "latest": "最新へ戻る",
     "post": {
       "one": "新しい {{ count }} 件の投稿",
       "other": "新しい {{ count }} 件の投稿"

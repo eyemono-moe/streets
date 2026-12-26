@@ -120,6 +120,7 @@
       "unreachable": "Some relays couldn't be reached, so messages couldn't be loaded. Try opening this again in a while.",
       "none": "No messages yet. Say something first."
     },
+    "latest": "Back to latest messages",
     "newMessages": {
       "one": "{{ count }} new message",
       "other": "{{ count }} new messages"

@@ -176,6 +176,11 @@ export class SectionReader {
     return this.#newerPaging;
   }
 
+  /** 新しい側を捨てたままか。過去の時点から読むだけのセクションは、捨てたとみなさない。 */
+  get trimmedNewer(): boolean {
+    return this.#ceiling !== undefined && !this.#fixedCeiling;
+  }
+
   /** 新しい側を捨てた後に届き、まだ一覧に入れていないもの。新しい順。 */
   get pendingNewer(): NostrEvent[] {
     const { store } = this.#options;

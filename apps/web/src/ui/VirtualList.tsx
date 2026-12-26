@@ -47,13 +47,36 @@ export type NewerItemsReport = (
 export type NewerItemsReportValue = {
   noun: NewerNoun;
   items: readonly NewerItem[];
-  /** 札を押したとき、先頭へ戻る前に呼ぶ。一覧に入れていない新着があるときだけ。 */
+  /** 先頭へ戻る前に呼ぶ。新しい側を捨てていて、先頭がいちばん新しいところでないときだけある。 */
   latest?: () => void;
 };
 
 const NewerItemsContext = createContext<NewerItemsReport>();
 
 export const NewerItemsProvider = NewerItemsContext.Provider;
+
+/** スクロール領域ごとの、その中の一覧を先頭へ送る操作。 */
+const startScrollers = new WeakMap<
+  HTMLElement,
+  Set<(behavior: ScrollBehavior) => void>
+>();
+
+/**
+ * スクロール領域を一番上へ送る。一覧があれば TanStack の命令として送る —— 領域の
+ * `scrollTo` を直に呼ぶと、途中で行の高さが見積もりと違うたびに TanStack が位置を
+ * 書き直し、ブラウザの滑らかなスクロールがそこで打ち切られる。
+ */
+export const scrollToStart = (scroller: HTMLElement) => {
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+  const lists = startScrollers.get(scroller);
+  if (!lists || lists.size === 0) {
+    scroller.scrollTo({ top: 0, behavior });
+    return;
+  }
+  for (const toStart of lists) toStart(behavior);
+};
 
 export type VirtualListProps<T> = {
   items: readonly T[];
@@ -81,7 +104,10 @@ export type VirtualListProps<T> = {
     authorOf: (item: T) => string | undefined;
     /** 一覧にまだ入れていないが、上に届いているもの。新しい順。 */
     pending?: readonly NewerItem[];
-    /** 札を押したとき、`pending` を順に取らずに、いちばん新しいところから読み直す。 */
+    /**
+     * 捨てた新しい側を順に取り直さずに、いちばん新しいところから読み直す。新しい側を
+     * 捨てているときだけ渡す。
+     */
     latest?: () => void;
   };
   /** いちばん上にいるかが変わったら知らせる。 */
@@ -225,6 +251,14 @@ const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
     setMounted(true);
     const scroller = scrollElement();
     if (!scroller) return;
+    if (!props.reversed) {
+      const lists = startScrollers.get(scroller) ?? new Set();
+      startScrollers.set(scroller, lists);
+      const toStart = (behavior: ScrollBehavior) =>
+        virtualizer.scrollToOffset(0, { behavior });
+      lists.add(toStart);
+      onCleanup(() => lists.delete(toStart));
+    }
     // 上にあるものの高さが変わる（画像が読み込まれるなど）と、一覧の位置も変わる。
     const resize = new ResizeObserver(measureMargin);
     for (const child of scroller.children) resize.observe(child);
@@ -303,7 +337,7 @@ const VirtualList = <T,>(props: VirtualListProps<T>): JSX.Element => {
       if (!newer) return;
       const keys = unseen();
       const pending = newer.pending ?? [];
-      const latest = pending.length > 0 ? newer.latest : undefined;
+      const latest = newer.latest;
       // 何も溜まっていない間は、届くたびに一覧全体を引き直さない。
       if (keys.length === 0) {
         reportNewer(owner, { noun: newer.noun, items: pending, latest });

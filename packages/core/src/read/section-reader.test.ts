@@ -1594,6 +1594,7 @@ describe("持つ件数の上限（windowSize）", () => {
     arrive(110, 120, 130, 140, 150);
     expect(ids()).toEqual(["at-120", "at-110", "at-100", "at-90"]);
     expect(reader.newerPaging).toBe("idle");
+    expect(reader.trimmedNewer).toBe(true);
 
     arrive(160);
     expect(ids()).toEqual(["at-120", "at-110", "at-100", "at-90"]);
@@ -1658,6 +1659,7 @@ describe("持つ件数の上限（windowSize）", () => {
       "at-120",
     ]);
     expect(reader.pendingNewer).toEqual([]);
+    expect(reader.trimmedNewer).toBe(false);
 
     arrive(170);
     expect(ids()[0]).toBe("at-170");

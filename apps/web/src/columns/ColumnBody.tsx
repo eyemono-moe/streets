@@ -13,6 +13,7 @@ import {
   type NewerItemsReport,
   type NewerItemsReportValue,
   ScrollContainerProvider,
+  scrollToStart,
 } from "../ui/VirtualList";
 import NewerNotice from "./NewerNotice";
 
@@ -36,12 +37,18 @@ const firstVisibleRow = (scroller: HTMLElement) => {
   )?.row;
 };
 
+export type ColumnBodyHandle = {
+  element: HTMLElement;
+  /** 新しい側を捨てていれば、いちばん新しいところから読み直してから一番上へ送る。 */
+  scrollToTop: () => void;
+};
+
 /** カラム本文の共通枠。警告はスクロール領域の外に置く。 */
 const ColumnBody: ParentComponent<{
   columnId: string;
   alerts?: readonly ColumnAlert[];
   scrollsInternally?: boolean;
-  scrollerRef: (element: HTMLDivElement) => void;
+  bodyRef: (body: ColumnBodyHandle) => void;
 }> = (props) => {
   let scroller: HTMLDivElement | undefined;
   const [reports, setReports] = createSignal<
@@ -57,7 +64,7 @@ const ColumnBody: ParentComponent<{
     });
   const newer = createMemo(() => {
     const all = [...reports().values()].filter(
-      (report) => report.items.length > 0,
+      (report) => report.items.length > 0 || report.latest !== undefined,
     );
     const [first] = all;
     if (!first) return undefined;
@@ -102,12 +109,7 @@ const ColumnBody: ParentComponent<{
   };
   const scrollToTop = () => {
     for (const report of reports().values()) report.latest?.();
-    scroller?.scrollTo({
-      top: 0,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    if (scroller) scrollToStart(scroller);
   };
   return (
     <>
@@ -129,7 +131,7 @@ const ColumnBody: ParentComponent<{
         <div
           ref={(element) => {
             scroller = element;
-            props.scrollerRef(element);
+            props.bodyRef({ element, scrollToTop });
           }}
           data-scroll-container
           // キーで送るために入る口は、投稿に「押しても開かない場所」を作らずここに置く。

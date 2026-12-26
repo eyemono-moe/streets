@@ -246,7 +246,9 @@ const ChannelChat: Component<{
             newerPaging={messages.newerPaging()}
             onLoadNewer={messages.loadNewer}
             pending={pending()}
-            onLatest={messages.jumpToLatest}
+            onLatest={
+              messages.trimmedNewer() ? messages.jumpToLatest : undefined
+            }
             onAtNewest={(atNewest) =>
               messages.setAnchor(atNewest ? "head" : "away")
             }

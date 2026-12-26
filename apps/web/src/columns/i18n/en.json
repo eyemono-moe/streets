@@ -23,6 +23,7 @@
     "login": "Sign in"
   },
   "newer": {
+    "latest": "Back to latest",
     "post": {
       "one": "{{ count }} new post",
       "other": "{{ count }} new posts"

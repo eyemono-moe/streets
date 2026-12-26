@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import NewerNotice from "../columns/NewerNotice";
 import IconButton from "./IconButton";
 import { menuContentClass, menuItemClass } from "./menu";
-import VirtualList, { NewerItemsProvider } from "./VirtualList";
+import VirtualList, { NewerItemsProvider, scrollToStart } from "./VirtualList";
 
 const items = Array.from({ length: 200 }, (_, index) => ({
   id: `${index}`,
@@ -38,6 +38,48 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const 高さが異なる200件: Story = {};
+
+const ScrollToStartExample = () => {
+  let scroller: HTMLDivElement | undefined;
+  return (
+    <div class="flex h-96 w-88 flex-col border border-primary">
+      <div class="flex shrink-0 border-primary border-b bg-secondary">
+        <button
+          type="button"
+          class="flex-1 cursor-pointer p-2"
+          onClick={() => scroller?.scrollTo(0, scroller.scrollHeight)}
+        >
+          末尾へ飛ぶ
+        </button>
+        <button
+          type="button"
+          class="flex-1 cursor-pointer p-2"
+          onClick={() => scroller && scrollToStart(scroller)}
+        >
+          先頭へ戻る
+        </button>
+      </div>
+      <div
+        ref={scroller}
+        data-scroll-container
+        class="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
+      >
+        <VirtualList items={items} itemKey={(item) => item.id}>
+          {(item) => <p class="border-primary border-b p-3">{item.text}</p>}
+        </VirtualList>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 「末尾へ飛ぶ」の後に「先頭へ戻る」を押す。途中の行は高さをまだ測っていないが、
+ * 途中で止まらずに一番上まで戻る。
+ */
+export const 測っていない行を越えて先頭へ戻る: Story = {
+  render: () => <ScrollToStartExample />,
+  decorators: [],
+};
 
 /** 行が持っている状態（開いたメニューなど）が、新着で消えないことを見るための行。 */
 const StatefulRow = (props: { text: string }) => {

@@ -16,6 +16,7 @@ import type { RelayListState } from "@streets/core/settings/relay-list-state";
 import { type Component, For, Show, createEffect, onCleanup } from "solid-js";
 import { createStore, reconcile, unwrap } from "solid-js/store";
 import { AppWindowProvider } from "../app-window";
+import type { ColumnBodyHandle } from "../columns/ColumnBody";
 import ColumnContent from "../columns/ColumnContent";
 import {
   ColumnHeader,
@@ -107,21 +108,16 @@ const Column: Component<ColumnProps> = (props) => {
   });
 
   let section: HTMLElement | undefined;
-  let scroller: HTMLDivElement | undefined;
-  const focusBody = () => scroller?.focus({ preventScroll: true });
+  let bodyHandle: ColumnBodyHandle | undefined;
+  const focusBody = () => bodyHandle?.element.focus({ preventScroll: true });
   const scrollToTop = () => {
     focusBody();
-    scroller?.scrollTo({
-      top: 0,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    bodyHandle?.scrollToTop();
   };
   // 重ねた段の中にあったフォーカスは、段が消えると body へ落ちる。ほかのカラムや
   // 投稿欄にあるフォーカスは奪わない。
   const returnFocus = () => {
-    const doc = scroller?.ownerDocument;
+    const doc = bodyHandle?.element.ownerDocument;
     const active = doc?.activeElement;
     if (active && active !== doc.body && !section?.contains(active)) return;
     focusBody();
@@ -144,8 +140,8 @@ const Column: Component<ColumnProps> = (props) => {
       searchRelays={props.searchRelays}
       remembersTabs={!props.stacked && !props.temporary}
       remembersParts={!props.stacked && !props.temporary}
-      scrollerRef={(element) => {
-        scroller = element;
+      bodyRef={(handle) => {
+        bodyHandle = handle;
       }}
     />
   );

@@ -43,6 +43,8 @@ export type Section = {
   loadNewer: () => void;
   /** 新しい方への取り足し。取り足せないセクションでは無い。 */
   newerPaging: Accessor<NewerPaging | undefined>;
+  /** 新しい側を捨てたままか（`SectionReader.trimmedNewer`）。 */
+  trimmedNewer: Accessor<boolean>;
   /** 新しい側を捨てた後に届き、まだ一覧に入れていないもの。新しい順。 */
   pendingNewer: Accessor<NostrEvent[]>;
   /** 見ている位置を知らせる（`SectionReader.setAnchor`）。 */
@@ -59,6 +61,7 @@ export const createSection = (options: CreateSectionOptions): Section => {
   });
   const [paging, setPaging] = createSignal<Paging>("idle");
   const [newerPaging, setNewerPaging] = createSignal<NewerPaging>();
+  const [trimmedNewer, setTrimmedNewer] = createSignal(false);
   const [pendingNewer, setPendingNewer] = createSignal<NostrEvent[]>([]);
   const [restarts, setRestarts] = createSignal(0);
   let current: SectionReader | undefined;
@@ -83,6 +86,7 @@ export const createSection = (options: CreateSectionOptions): Section => {
       setStatus({ phase: "initial" });
       setPaging("waiting");
       setNewerPaging(undefined);
+      setTrimmedNewer(false);
       setPendingNewer([]);
       return;
     }
@@ -106,6 +110,7 @@ export const createSection = (options: CreateSectionOptions): Section => {
       setStatus(reader.status);
       setPaging(reader.paging);
       setNewerPaging(reader.newerPaging);
+      setTrimmedNewer(reader.trimmedNewer);
       setPendingNewer(reader.pendingNewer);
     };
 
@@ -135,6 +140,7 @@ export const createSection = (options: CreateSectionOptions): Section => {
     paging,
     loadNewer: () => current?.loadNewer(),
     newerPaging,
+    trimmedNewer,
     pendingNewer,
     setAnchor: (next) => {
       anchor = next;
