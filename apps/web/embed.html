@@ -15,11 +15,12 @@
       }
       /*
         貼った先のページと color-scheme が違うと、ブラウザは枠の中を不透明に塗り、
-        カードの角の外に白や黒が出る。ダークでも light のままにして透かす。
+        カードの角の外に白や黒が出る。embed.js が iframe に当てる値と揃えて透かす。
+        light に固定すると、Firefox と Safari では枠の中がダークにならない。
       */
       html,
       html.dark {
-        color-scheme: light !important;
+        color-scheme: light dark !important;
       }
     </style>
   </head>
