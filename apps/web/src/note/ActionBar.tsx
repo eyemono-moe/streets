@@ -290,6 +290,13 @@ const ActionBar: Component<{
               onClick={() => void ops.copyLink()}
             />
           ),
+          embed: () => (
+            <Action
+              label={EVENT_ACTION_META.embed.label}
+              icon={EVENT_ACTION_META.embed.icon}
+              onClick={() => void ops.copyEmbed()}
+            />
+          ),
           details: () => (
             <Action
               label={EVENT_ACTION_META.details.label}

@@ -101,7 +101,7 @@ export const embeddedRepostEvent = (
  * いるが、値の付いたものも保護とみなす —— 埋め込まなくても取りに行けば読める一方、
  * 埋め込んで断られるとリポストそのものが届かない。
  */
-const isProtected = (event: NostrEvent): boolean =>
+export const isProtected = (event: NostrEvent): boolean =>
   event.tags.some((tag) => tag[0] === "-");
 
 /**
