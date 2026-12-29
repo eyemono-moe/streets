@@ -26,6 +26,7 @@ import { useEvent } from "../note/use-event";
 import { ReadLayerProvider, useReadLayer } from "../read-layer";
 import { Mediates, type UiEvent } from "../ui-events";
 import EmbedCard from "./EmbedCard";
+import { reportHeight } from "./report-height";
 
 /** URL に書かれたリレーのうち聞く本数。URL は誰でも作れるので、書かれた数だけ繋がない。 */
 const MAX_HINTS = 4;
@@ -36,8 +37,13 @@ const refOf = ({ ref }: EmbedTarget): EventRef | undefined => {
   return address && { form: "address", address: formatEventAddress(address) };
 };
 
-/** 描いた後に削除依頼が届いたら、見つからなかったことにする。 */
-const useVisibleEvent = (ref: EventRef): Accessor<EventLookup> => {
+/**
+ * 描いた後に削除依頼が届いたら、見つからなかったことにする。`shown` は一度でも描けたか。
+ * 消された投稿は、貼った先でも引用文に戻さず「読み込めませんでした」に替える。
+ */
+const useVisibleEvent = (
+  ref: EventRef,
+): { lookup: Accessor<EventLookup>; shown: Accessor<boolean> } => {
   const { store } = useReadLayer();
   const lookup = useEvent(() => ref);
   const [hidden, setHidden] = createSignal<string>();
@@ -46,17 +52,22 @@ const useVisibleEvent = (ref: EventRef): Accessor<EventLookup> => {
       if (change.type === "hide") setHidden(change.event.id);
     }),
   );
-  return () => {
-    const current = lookup();
-    return current.phase === "found" && current.event.id === hidden()
-      ? { phase: "missing" }
-      : current;
+  return {
+    lookup: () => {
+      const current = lookup();
+      return current.phase === "found" && current.event.id === hidden()
+        ? { phase: "missing" }
+        : current;
+    },
+    shown: () => lookup().phase === "found",
   };
 };
 
 const FoundCard: Component<{ target: EventRef; href: string }> = (props) => {
   const { store } = useReadLayer();
-  const lookup = useVisibleEvent(props.target);
+  const { lookup, shown } = useVisibleEvent(props.target);
+  const [card, setCard] = createSignal<HTMLDivElement>();
+  reportHeight(card, shown);
   createEffect(() => {
     const current = lookup();
     // 1 件だけを長く出しておくので、読み取り層の片付けで捨てさせない。
@@ -64,7 +75,7 @@ const FoundCard: Component<{ target: EventRef; href: string }> = (props) => {
       onCleanup(store.retain(() => [current.event.id]));
     }
   });
-  return <EmbedCard lookup={lookup()} href={props.href} />;
+  return <EmbedCard ref={setCard} lookup={lookup()} href={props.href} />;
 };
 
 /**
