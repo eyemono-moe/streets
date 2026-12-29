@@ -136,10 +136,10 @@ const zap = zapReceipt({
 });
 
 /**
- * Zap の受領はアクション欄を持たないので、リポストと引用もメニューに出す。作者はウォレットの
- * サーバーなので、人の欄は送った人にし、返信・リアクション・Zap は出さない。
+ * 通知の Zap はアクション欄を持たないので、欄の操作もメニューに出す。受領の作者はウォレットの
+ * サーバーなので、人の欄は送った人にする。
  */
-export const Zapの受領: Story = {
+export const 通知のZap: Story = {
   args: {
     event: zap,
     author: bob.pubkey,

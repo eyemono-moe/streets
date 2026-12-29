@@ -7,7 +7,6 @@ import {
   canBookmark,
   canPin,
   canReply,
-  canRespond,
 } from "@streets/core/nostr/event-actions";
 import { buildRepost } from "@streets/core/nostr/repost";
 import {
@@ -192,7 +191,6 @@ const EventItems: Component<{
           ? [{ value: id, ...meta }]
           : [];
       case "react":
-        return canRespond(props.event) ? [{ value: id, ...meta }] : [];
       case "activity":
       case "timeslip":
       case "copy-link":
@@ -222,7 +220,6 @@ const EventItems: Component<{
         ];
       }
       case "like": {
-        if (!canRespond(props.event)) return [];
         const reacted = engagement?.().viewerReacted ?? false;
         return [
           {
@@ -238,7 +235,6 @@ const EventItems: Component<{
         ];
       }
       case "zap": {
-        if (!canRespond(props.event)) return [];
         // 送り先（lud16 / lud06）を書いている人にだけ送れる。
         const zappable = zapEndpointOf(author()?.content) !== undefined;
         return [
@@ -303,7 +299,7 @@ const EventMenu: Component<{
   /**
    * アクション欄の代わりにホバーで出す道具列を持つ画面（チャット）で、道具列にある操作。
    * 渡すと欄の操作もメニューに並べ、カーソルを当てられる端末では道具列の分を外す。
-   * アクション欄も道具列も持たないもの（Zap の受領）は、空の配列を渡す。
+   * アクション欄も道具列も持たないもの（通知の Zap）は、空の配列を渡す。
    */
   toolbar?: readonly EventActionId[];
   /** 返信を呼んだ側が書くとき、その開き方。渡さなければ kind:1 の返信ダイアログを開く。 */
