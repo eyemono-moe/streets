@@ -110,6 +110,34 @@ const embedPage = (): Plugin => {
   };
 };
 
+/**
+ * 貼った先のページで動くスクリプトを `/embed.js` に出す。貼られた HTML が名前を知って
+ * いるので、ハッシュを付けられない。`type="module"` を付けずに読まれるので、ほかの
+ * チャンクを import する形になったら落とす（貼った先すべてで動かなくなる）。
+ */
+const embedScript = (): Plugin => ({
+  name: "streets:embed-script",
+  apply: "build",
+  buildStart() {
+    this.emitFile({
+      type: "chunk",
+      id: "/src/embed/embed-script.ts",
+      fileName: "embed.js",
+    });
+  },
+  generateBundle(_options, bundle) {
+    const chunk = bundle["embed.js"];
+    if (
+      chunk?.type !== "chunk" ||
+      chunk.imports.length + chunk.dynamicImports.length + chunk.exports.length
+    ) {
+      this.error("embed.js は 1 つのファイルに収まっていなければならない");
+    }
+    // 包まないと、縮めた変数名（`e`・`t` など）が貼った先のグローバル変数を上書きする。
+    chunk.code = `(()=>{${chunk.code}\n})();\n`;
+  },
+});
+
 const commit = commitSha();
 
 /**
@@ -141,7 +169,7 @@ export default defineConfig(({ mode }) => {
       releaseNotes(),
       unicodeEmojis(),
       embedPage(),
-      ...(embed ? [] : [shareWorker(), ...sentryUpload(release)]),
+      ...(embed ? [embedScript()] : [shareWorker(), ...sentryUpload(release)]),
       ...analyze(mode),
     ]),
     // Worker は別にまとめられ、`build.rolldownOptions` が届かない。

@@ -6,12 +6,19 @@ import Event from "../note/Event";
 import { EmbeddedProvider } from "./embedded";
 
 /** ほかのサイトに貼った投稿 1 件。`href` は「Streets で開く」の行き先。 */
-const EmbedCard: Component<{ lookup: EventLookup; href: string }> = (props) => {
+const EmbedCard: Component<{
+  lookup: EventLookup;
+  href: string;
+  ref?: (element: HTMLDivElement) => void;
+}> = (props) => {
   const event = () =>
     props.lookup.phase === "found" ? props.lookup.event : undefined;
   return (
     <EmbeddedProvider value={true}>
-      <div class="c-primary w-full max-w-[550px] overflow-hidden rounded-3 border border-control bg-primary font-sans">
+      <div
+        ref={props.ref}
+        class="c-primary w-full max-w-[550px] overflow-hidden rounded-3 border border-control bg-primary font-sans"
+      >
         <Switch>
           <Match when={event()} keyed>
             {(event) => <Event event={event} size="normal" />}
