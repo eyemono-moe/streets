@@ -13,6 +13,8 @@
     // ボットにだけ中身を足す（workers/app/src/entity-page.ts）。ほかの画面は静的ファイルから直接返す。
     "run_worker_first": [
       "/api/*",
+      // ほかのサイトに埋め込む投稿のページ（workers/app/src/embed-page.ts）。
+      "/embed/*",
       "/npub1*",
       "/nprofile1*",
       "/note1*",

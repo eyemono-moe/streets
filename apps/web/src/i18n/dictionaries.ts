@@ -14,6 +14,8 @@ import coreEn from "../core/i18n/en.json";
 import coreJa from "../core/i18n/ja.json";
 import deckEn from "../deck/i18n/en.json";
 import deckJa from "../deck/i18n/ja.json";
+import embedEn from "../embed/i18n/en.json";
+import embedJa from "../embed/i18n/ja.json";
 import emojiEn from "../emoji/i18n/en.json";
 import emojiJa from "../emoji/i18n/ja.json";
 import listsEn from "../lists/i18n/en.json";
@@ -56,6 +58,7 @@ export const ja = {
   columns: columnsJa,
   core: coreJa,
   deck: deckJa,
+  embed: embedJa,
   emoji: emojiJa,
   lists: listsJa,
   media: mediaJa,
@@ -84,6 +87,7 @@ export const en: Messages = {
   columns: columnsEn,
   core: coreEn,
   deck: deckEn,
+  embed: embedEn,
   emoji: emojiEn,
   lists: listsEn,
   media: mediaEn,

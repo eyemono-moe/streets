@@ -18,6 +18,8 @@
         ".storybook/*.{ts,tsx}",
         // vite.config.ts のプラグインが、名前で `/sw.js` に出す。
         "src/share/sw.ts",
+        // 埋め込みのページの入口。`--mode embed` のビルドだけが embed.html から読む。
+        "src/embed/index.tsx",
       ],
       "ignoreDependencies": [
         // ビルド時に emoji-data-plugin.ts がファイルとして読む。

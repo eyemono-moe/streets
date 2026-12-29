@@ -17,6 +17,7 @@ import {
   createSignal,
   onCleanup,
 } from "solid-js";
+import { useEmbedded } from "../embed/embedded";
 import { t } from "../i18n/locale";
 import { lazyPart } from "../lazy-part";
 import { useDispatch } from "../ui-events";
@@ -155,19 +156,20 @@ export const NoteContent: Component<{
   );
   const [viewing, setViewing] = createSignal<number>();
   const dispatch = useDispatch();
+  const embedded = useEmbedded();
+  const openEvent = () =>
+    dispatch({
+      type: "stack/open",
+      column: columnForEvent(props.event),
+      from: props.event.id,
+    });
   return (
     <ContentWarningGate event={props.event} size={props.size}>
       <Show when={layout().blocks.length > 0}>
         <CollapsibleBody
           size={props.size}
           longBody={props.longBody ?? "open"}
-          onOpen={() =>
-            dispatch({
-              type: "stack/open",
-              column: columnForEvent(props.event),
-              from: props.event.id,
-            })
-          }
+          onOpen={openEvent}
         >
           <For each={layout().blocks}>
             {(block) => (
@@ -195,7 +197,10 @@ export const NoteContent: Component<{
                       <NoteMediaView
                         media={layout().media[item().index]}
                         size={props.size}
-                        onOpen={() => setViewing(item().index)}
+                        // 埋め込みの枠は投稿の高さしかなく、拡大の画面が収まらない。
+                        onOpen={() =>
+                          embedded ? openEvent() : setViewing(item().index)
+                        }
                       />
                     </Show>
                   )}

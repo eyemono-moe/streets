@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vp build",
+    "build": "vp build && vp build --mode embed",
     "build:analyze": "vp build --mode analyze",
     "dev": "vp dev",
     "preview": "vp preview",

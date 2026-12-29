@@ -1,5 +1,6 @@
 import { HoverCard } from "@ark-ui/solid/hover-card";
 import { type Component, type JSX, Show } from "solid-js";
+import { useEmbedded } from "../embed/embedded";
 import { Portal } from "../ui/Portal";
 import { userCardHover } from "../user-card-hover-setting";
 import UserCard from "./UserCard";
@@ -17,13 +18,14 @@ export type HoverTrigger = (
  * 名前やアイコンに触れると名刺を出す。既にある押せる要素をそのまま
  * トリガーにする —— 包む要素を増やすと、行の高さやアイコンの sticky が崩れる。
  * 名刺を出さない設定のときも、押せる要素はそのまま描く（押すとカラムが開く）。
+ * 埋め込みでも出さない。枠の外へはみ出せず、切れて見える。
  */
 const UserCardHover: Component<{
   pubkey: string;
   trigger: (props: HoverTrigger) => JSX.Element;
 }> = (props) => (
   <Show
-    when={userCardHover()}
+    when={!useEmbedded() && userCardHover()}
     fallback={props.trigger((triggerProps) => triggerProps ?? {})}
   >
     {/*
