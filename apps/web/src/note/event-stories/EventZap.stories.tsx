@@ -1,3 +1,4 @@
+import { buildReaction } from "@streets/core/nostr/reaction";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { zapReceipt } from "../../zap/story-zaps";
 import {
@@ -58,6 +59,14 @@ type Story = StoryObj<typeof meta>;
 // 通知の外に流れてきた Zap。受け取り先の鍵を確かめていないので、金額の横にはてなを出す。
 export const 投稿へのZap: Story = {
   args: { event: zap, scene: scene(zap, plain) },
+};
+
+const reactions = [alice, carol].map((author) =>
+  author.event(buildReaction(zap, { type: "like" })),
+);
+
+export const リアクションが付いた: Story = {
+  args: { event: zap, scene: scene(zap, plain, ...reactions) },
 };
 
 export const 高密度: Story = {

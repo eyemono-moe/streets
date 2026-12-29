@@ -3,10 +3,13 @@ import type { NostrEvent } from "@streets/core/nostr/event";
 import { readZapReceipt } from "@streets/core/zap/zap-receipt";
 import { type Component, Show } from "solid-js";
 import { locale, t } from "../i18n/locale";
+import ActionBar from "../note/ActionBar";
 import Avatar from "../note/Avatar";
 import { EventRefView, type EventSize } from "../note/Event";
+import EventMenu from "../note/EventMenu";
 import EventTime from "../note/EventTime";
 import QuoteBox from "../note/QuoteBox";
+import ReactionList from "../note/ReactionList";
 import UserLink from "../note/UserLink";
 import { useDispatch } from "../ui-events";
 import InfoHint from "../ui/InfoHint";
@@ -29,6 +32,11 @@ type ZapNoticeProps = {
    * 確かめていない受領は、誰でも好きな金額で作れる。
    */
   unverified?: boolean;
+  /**
+   * 投稿と同じアクション欄を出すか。通知では、ほかの反応の通知と高さを揃えるために出さず、
+   * 欄の操作もメニューに入れる。
+   */
+  withActions?: boolean;
 };
 
 /**
@@ -99,6 +107,15 @@ export const ZapNoticeBody: Component<ZapNoticeProps> = (props) => {
               </span>
             </Show>
             <EventTime class="shrink-0" at={at()} />
+            {/* 引用の中や高密度（compact）には出さない。投稿と揃える。 */}
+            <Show when={props.size === "normal"}>
+              <EventMenu
+                event={props.receipt}
+                author={current().sender}
+                withActions={props.withActions}
+                toolbar={props.withActions ? undefined : []}
+              />
+            </Show>
           </div>
           <Show when={props.size === "normal"}>
             <div class="flex items-center gap-1">
@@ -131,6 +148,10 @@ export const ZapNoticeBody: Component<ZapNoticeProps> = (props) => {
                 />
               </QuoteBox>
             )}
+          </Show>
+          <Show when={props.withActions && props.size === "normal"}>
+            <ReactionList event={props.receipt} />
+            <ActionBar event={props.receipt} />
           </Show>
         </>
       )}

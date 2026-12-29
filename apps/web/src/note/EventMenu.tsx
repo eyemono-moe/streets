@@ -296,8 +296,14 @@ const EventMenu: Component<{
   /** この投稿にアクション欄があるか。無ければ、欄に入る操作はメニューにも出さない。 */
   withActions?: boolean;
   /**
+   * 人の欄（フォロー・ミュートなど）に出す人。省くとイベントの作者。Zap の受領のように、
+   * 作者がサーバーで、見せている人と違うときに渡す。
+   */
+  author?: string;
+  /**
    * アクション欄の代わりにホバーで出す道具列を持つ画面（チャット）で、道具列にある操作。
    * 渡すと欄の操作もメニューに並べ、カーソルを当てられる端末では道具列の分を外す。
+   * アクション欄も道具列も持たないもの（通知の Zap）は、空の配列を渡す。
    */
   toolbar?: readonly EventActionId[];
   /** 返信を呼んだ側が書くとき、その開き方。渡さなければ kind:1 の返信ダイアログを開く。 */
@@ -314,7 +320,8 @@ const EventMenu: Component<{
   /** ボトムシートで出すか。既定は、ホバーできない端末。Storybook で触る端末の形を出すため。 */
   sheet?: boolean;
 }> = (props) => {
-  const profileDetails = useProfileDetails(() => props.event.pubkey);
+  const author = () => props.author ?? props.event.pubkey;
+  const profileDetails = useProfileDetails(() => author());
   const profile = () => profileDetails()?.profile;
   const dispatch = useDispatch();
   const mutes = useMutes();
@@ -322,6 +329,7 @@ const EventMenu: Component<{
   const actions = useEventActions();
   const viewer = actions?.viewer;
   const mine = () => props.event.pubkey === viewer;
+  const authorIsViewer = () => author() === viewer;
   const ops = useEventLevelOps(() => props.event);
   const dialogs = createEventDialogs(() => props.event);
   const [picking, setPicking] = createSignal(false);
@@ -335,20 +343,19 @@ const EventMenu: Component<{
         );
   const authorTarget = (): MuteTarget => ({
     type: "pubkey",
-    value: props.event.pubkey,
+    value: author(),
   });
   const authorMuteEntry = () =>
     mutes
       ?.entries()
       .find(
         (entry) =>
-          entry.target.type === "pubkey" &&
-          entry.target.value === props.event.pubkey,
+          entry.target.type === "pubkey" && entry.target.value === author(),
       );
-  const following = () => actions?.following(props.event.pubkey) === true;
+  const following = () => actions?.following(author()) === true;
   const followSending = useSending(() => ({
     type: "user/follow",
-    pubkey: props.event.pubkey,
+    pubkey: author(),
     on: !following(),
   }));
   const authorItems = (): MenuItem[] => {
@@ -360,7 +367,8 @@ const EventMenu: Component<{
       todo: lists === undefined,
     };
     // 自分はフォローできず、ミュートしても自分の投稿は隠さない。押せても意味が無いので出さない。
-    if (mine()) return [addToList, authorShareItem(), authorRelaysItem()];
+    if (authorIsViewer())
+      return [addToList, authorShareItem(), authorRelaysItem()];
     const muted = authorMuteEntry() !== undefined;
     const muteAuthor: MenuItem[] =
       props.onMute && !muted
@@ -398,7 +406,7 @@ const EventMenu: Component<{
   const authorLabel = () => (
     <>
       <ProfileName
-        pubkey={props.event.pubkey}
+        pubkey={author()}
         profile={profile()}
         tags={profileDetails()?.tags}
       />
@@ -418,7 +426,7 @@ const EventMenu: Component<{
       when={profile()?.name}
       fallback={
         <ProfileName
-          pubkey={props.event.pubkey}
+          pubkey={author()}
           profile={profile()}
           tags={profileDetails()?.tags}
         />
@@ -499,7 +507,7 @@ const EventMenu: Component<{
       case "follow":
         dispatch({
           type: "user/follow",
-          pubkey: props.event.pubkey,
+          pubkey: author(),
           on: !following(),
         });
         break;
@@ -673,7 +681,7 @@ const EventMenu: Component<{
                     >
                       <Menu.TriggerItem class={menuItemClass}>
                         <Avatar
-                          pubkey={props.event.pubkey}
+                          pubkey={author()}
                           picture={profile()?.picture}
                           class="size-4 rounded-full"
                         />
@@ -778,13 +786,13 @@ const EventMenu: Component<{
       {dialogs.view}
       <Show when={authorRelays()}>
         <AuthorRelaysDialog
-          pubkey={props.event.pubkey}
+          pubkey={author()}
           onClose={() => setAuthorRelays(false)}
         />
       </Show>
       <Show when={sharingAuthor()}>
         <ProfileShareDialog
-          pubkey={props.event.pubkey}
+          pubkey={author()}
           onClose={() => setSharingAuthor(false)}
         />
       </Show>
@@ -799,7 +807,7 @@ const EventMenu: Component<{
       </Show>
       <Show when={addingToList()}>
         <AddToListDialog
-          pubkey={props.event.pubkey}
+          pubkey={author()}
           onClose={() => setAddingToList(false)}
         />
       </Show>

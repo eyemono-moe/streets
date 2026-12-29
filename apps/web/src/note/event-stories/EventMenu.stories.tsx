@@ -13,8 +13,9 @@ import {
   EventSceneProvider,
 } from "../../storybook/EventScene";
 import { createStoryAuthor } from "../../storybook/story-events";
+import { zapReceipt } from "../../zap/story-zaps";
 import EventMenu from "../EventMenu";
-import { alice, plain, profiles, scene, viewer } from "./event-story";
+import { alice, bob, plain, profiles, scene, viewer } from "./event-story";
 
 const MenuStory: Component<{
   event: NostrEvent;
@@ -26,6 +27,10 @@ const MenuStory: Component<{
   nested?: boolean;
   /** 触る端末の形（ボトムシート）で開く。 */
   sheet?: boolean;
+  /** 人の欄に出す人。省くとイベントの作者。 */
+  author?: string;
+  /** アクション欄を持たず、欄の操作もメニューに入れる。 */
+  noBar?: boolean;
 }> = (props) => {
   setActionLayout(
     props.crowded
@@ -46,6 +51,8 @@ const MenuStory: Component<{
         <EventMenu
           event={props.event}
           withActions={props.withActions}
+          author={props.author}
+          toolbar={props.noBar ? [] : undefined}
           defaultOpen
           defaultAuthorOpen={props.nested}
           sheet={props.sheet}
@@ -119,6 +126,27 @@ const channelMessage = alice.event(
  */
 export const チャンネルでの発言: Story = {
   args: { event: channelMessage, scene: scene(channelMessage) },
+};
+
+const zap = zapReceipt({
+  sender: bob,
+  recipient: alice.pubkey,
+  sats: 1000,
+  target: plain,
+});
+
+/**
+ * 通知の Zap はアクション欄を持たないので、欄の操作もメニューに出す。受領の作者はウォレットの
+ * サーバーなので、人の欄は送った人にする。
+ */
+export const 通知のZap: Story = {
+  args: {
+    event: zap,
+    author: bob.pubkey,
+    noBar: true,
+    nested: true,
+    scene: scene(zap, plain),
+  },
 };
 
 const mine = viewer.note("自分の投稿");

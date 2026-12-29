@@ -491,6 +491,7 @@ const Zap: Component<ContentProps> = (props) => (
       size={props.size}
       expandMedia={props.expandMedia}
       unverified
+      withActions
     />
   </Show>
 );
@@ -505,6 +506,7 @@ const ZapInFrame: Component<ContentProps> = (props) => (
       size={props.size}
       expandMedia={props.expandMedia}
       unverified
+      withActions
     />
   </Show>
 );
