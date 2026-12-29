@@ -13,7 +13,18 @@ export default {
   fetch: async (request, env, ctx) => {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/")) return app.fetch(request, env, ctx);
-    if (isEmbedPath(pathname)) return embedPage(request, env.ASSETS);
+    if (isEmbedPath(pathname)) {
+      return embedPage(request, {
+        assets: env.ASSETS,
+        connect: (url) => connectRelay(url),
+        cache: await caches.open("embed-seed"),
+        waitUntil: (promise) => ctx.waitUntil(promise),
+        allowFetch: async () => {
+          const key = request.headers.get("cf-connecting-ip") ?? "unknown";
+          return (await env.EMBED_LIMITER.limit({ key })).success;
+        },
+      });
+    }
     return entityPage(request, {
       assets: env.ASSETS,
       connect: (url) => connectRelay(url),

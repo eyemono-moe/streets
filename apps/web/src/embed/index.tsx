@@ -1,4 +1,5 @@
 import { embedTargetOfPath } from "@streets/core/embed/embed-path";
+import { EMBED_SEED_ID, parseEmbedSeed } from "@streets/core/embed/embed-seed";
 import { QueryClientProvider } from "@tanstack/solid-query";
 import { render } from "solid-js/web";
 import { locale } from "../i18n/locale";
@@ -15,7 +16,12 @@ document.documentElement.lang = locale();
 render(
   () => (
     <QueryClientProvider client={createAppQueryClient()}>
-      <EmbedScreen target={embedTargetOfPath(window.location.pathname)} />
+      <EmbedScreen
+        target={embedTargetOfPath(window.location.pathname)}
+        seed={parseEmbedSeed(
+          document.getElementById(EMBED_SEED_ID)?.textContent,
+        )}
+      />
     </QueryClientProvider>
   ),
   document.getElementById("root")!,

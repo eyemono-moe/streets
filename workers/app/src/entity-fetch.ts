@@ -24,7 +24,7 @@ export type EntityFound = {
  */
 const MAX_RELAYS = 5;
 
-const relaysFor = (
+export const relaysFor = (
   hints: readonly string[],
   base: readonly string[],
 ): string[] =>
