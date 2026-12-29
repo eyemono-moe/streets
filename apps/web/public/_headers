@@ -22,3 +22,11 @@
 # 1 時間で行き渡るようにする。
 /embed.js
   Cache-Control: public, max-age=3600
+
+# アプリの画面を、ほかのサイトの枠の中に出させない（透明な枠を重ねて、ログイン中の人に
+# 投稿やフォローのボタンを押させることができる）。貼ってよいのは埋め込みのページだけ。
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+
+/embed
+  ! Content-Security-Policy
