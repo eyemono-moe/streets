@@ -37,9 +37,10 @@ const start = (origin: string): StreetsEmbed => {
     frame.allow = "fullscreen";
     // カードを描けるまで引用文に重ねて隠しておく。display:none や高さ 0 にすると、
     // 画面に近づいても読み込まれない。color-scheme は埋め込みのページと揃える ——
-    // 貼った先がダークだと、枠の中が白く塗られて角の外に出る。
+    // 違うと、枠の中が不透明に塗られて角の外に出る。light だけにすると、Firefox と
+    // Safari では枠の中の prefers-color-scheme まで light になり、カードが暗くならない。
     frame.style.cssText =
-      "position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;color-scheme:light";
+      "position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;color-scheme:light dark";
     parent.insertBefore(box, quote);
     box.append(quote, frame);
     cards.add({ frame, quote });
