@@ -5,6 +5,7 @@ import { type Component, Show } from "solid-js";
 import { locale, t } from "../i18n/locale";
 import Avatar from "../note/Avatar";
 import { EventRefView, type EventSize } from "../note/Event";
+import EventMenu from "../note/EventMenu";
 import EventTime from "../note/EventTime";
 import QuoteBox from "../note/QuoteBox";
 import UserLink from "../note/UserLink";
@@ -99,6 +100,14 @@ export const ZapNoticeBody: Component<ZapNoticeProps> = (props) => {
               </span>
             </Show>
             <EventTime class="shrink-0" at={at()} />
+            {/* 引用の中や高密度（compact）には出さない。投稿と揃える。 */}
+            <Show when={props.size === "normal"}>
+              <EventMenu
+                event={props.receipt}
+                author={current().sender}
+                toolbar={[]}
+              />
+            </Show>
           </div>
           <Show when={props.size === "normal"}>
             <div class="flex items-center gap-1">

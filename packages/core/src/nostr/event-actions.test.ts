@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { NostrEvent } from "./event";
-import { canBookmark, canPin, canReply } from "./event-actions";
+import { canBookmark, canPin, canReply, canRespond } from "./event-actions";
 
 const of = (kind: number) => ({ kind }) as NostrEvent;
 
@@ -13,6 +13,20 @@ describe("canReply", () => {
   it("kind:42 以外は、差し替えの有無によらず出す", () => {
     expect(canReply(of(1), { custom: false })).toBe(true);
     expect(canReply(of(30023), { custom: false })).toBe(true);
+  });
+});
+
+describe("canRespond", () => {
+  it("作者が送った人ではない Zap の受領には、返信もリアクションも出さない", () => {
+    expect(canRespond(of(9735))).toBe(false);
+    expect(canReply(of(9735), { custom: false })).toBe(false);
+    expect(canReply(of(9735), { custom: true })).toBe(false);
+  });
+
+  it("人が書いたものには出す", () => {
+    for (const kind of [1, 42, 1068, 30023]) {
+      expect(canRespond(of(kind))).toBe(true);
+    }
   });
 });
 
