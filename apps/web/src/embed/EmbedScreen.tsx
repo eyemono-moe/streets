@@ -2,6 +2,7 @@ import {
   type EmbedTarget,
   pathOfEmbeddedColumn,
 } from "@streets/core/embed/embed-path";
+import type { EmbedSeed } from "@streets/core/embed/embed-seed";
 import {
   addressOfNaddr,
   formatEventAddress,
@@ -82,7 +83,10 @@ const FoundCard: Component<{ target: EventRef; href: string }> = (props) => {
  * 埋め込みのページの中身。ログインの情報は読まず、署名器も渡さない。端末に溜めた
  * イベントも使わない —— 貼った先のサイトごとに分かれた置き場になり、残しても効かない。
  */
-const EmbedScreen: Component<{ target: EmbedTarget | undefined }> = (props) => {
+const EmbedScreen: Component<{
+  target: EmbedTarget | undefined;
+  seed: EmbedSeed;
+}> = (props) => {
   const relayOverride = devRelayOverride(window.location.search);
   const readLayer = createReadLayer({
     connect: (url) => connectRelay(url),
@@ -94,15 +98,23 @@ const EmbedScreen: Component<{ target: EmbedTarget | undefined }> = (props) => {
   });
   onCleanup(() => readLayer.dispose());
 
+  const { seed } = props;
+  // 署名は store が確かめ直す。
+  for (const { event, relay } of seed.events) readLayer.store.put(event, relay);
+  // 削除依頼を Worker が確かめた後なら聞かない。聞くと、そのためだけにリレーへ繋ぐ。
+  const lookups = seed.deletionsChecked
+    ? { ...readLayer.lookups, requestDeletions: () => {} }
+    : readLayer.lookups;
+
   const { target } = props;
-  const ref = target && refOf(target);
+  const ref = target && !seed.deleted ? refOf(target) : undefined;
   if (target && ref) {
     const hints = (target.ref.kind === "note" ? [] : target.ref.relays)
       .flatMap((relay) => normalizeRelayUrl(relay) ?? [])
       .slice(0, MAX_HINTS);
     if (ref.form === "id") {
       for (const relay of hints) readLayer.events.request(ref.id, { relay });
-    } else if (hints.length > 0) {
+    } else if (hints.length > 0 && seed.events.length === 0) {
       // 住所の要求は既定のリレーにだけ聞くので、手がかりのリレーへは別に聞く。届けば画面に出る。
       const address = target.ref.kind === "naddr" && target.ref;
       if (address) {
@@ -133,7 +145,7 @@ const EmbedScreen: Component<{ target: EmbedTarget | undefined }> = (props) => {
   const href = () => (target ? `/${target.entity}` : "/");
 
   return (
-    <ReadLayerProvider value={readLayer}>
+    <ReadLayerProvider value={{ ...readLayer, lookups }}>
       <Mediates handle={handle}>
         <Show
           when={ref}

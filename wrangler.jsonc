@@ -27,6 +27,13 @@
   },
   "ratelimits": [
     {
+      // 埋め込む投稿をリレーへ取りに行く回数（IP ごと）。覚えてあった分は数えない。
+      // 超えたらページが自分でリレーから取るだけなので、画面は壊れない。
+      "name": "EMBED_LIMITER",
+      "namespace_id": "1004",
+      "simple": { "limit": 60, "period": 60 },
+    },
+    {
       // リンクのカードを外へ取りに行く回数（IP ごと）。キャッシュに当たった分は数えない。
       "name": "LINK_CARD_LIMITER",
       "namespace_id": "1001",
