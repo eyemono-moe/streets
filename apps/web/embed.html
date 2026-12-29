@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Streets</title>
+    <!-- 中身は投稿のページと同じなので、検索には投稿のページだけを出す -->
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      /* JS より先に色を決めるため、src/theme.ts の PALETTES.purple をここにも書く */
+      :root {
+        --theme-accent-color: #8440bd;
+        --theme-ui-color: #302170;
+      }
+      /*
+        貼った先のページと color-scheme が違うと、ブラウザは枠の中を不透明に塗り、
+        カードの角の外に白や黒が出る。ダークでも light のままにして透かす。
+      */
+      html,
+      html.dark {
+        color-scheme: light !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript
+      ><p>投稿を表示するには JavaScript を有効にしてください。</p></noscript
+    >
+    <script type="module" src="/src/embed/index.tsx"></script>
+  </body>
+</html>

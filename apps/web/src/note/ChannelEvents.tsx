@@ -17,8 +17,7 @@ import ActionBar from "./ActionBar";
 import AuthorNames from "./AuthorNames";
 import Avatar from "./Avatar";
 import { type EventSize, NoteContent } from "./Event";
-import EventMenu from "./EventMenu";
-import EventTime from "./EventTime";
+import EventStamp from "./EventStamp";
 import ReactionList from "./ReactionList";
 import { useEvent } from "./use-event";
 
@@ -155,7 +154,6 @@ type ChannelMessageProps = {
 export const ChannelMessage: Component<ChannelMessageProps> = (props) => {
   const open = useOpenChannel();
   const channel = useChannel(() => channelOf(props.event));
-  const date = () => new Date(props.event.created_at * 1000);
   return (
     <>
       <Show
@@ -196,11 +194,7 @@ export const ChannelMessage: Component<ChannelMessageProps> = (props) => {
         <div class="flex min-w-0 flex-1 flex-col gap-1.5">
           <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-1.5">
             <AuthorNames pubkey={props.event.pubkey} size={props.size} />
-            <EventTime at={date()} />
-            {/* 引用の中（compact）には出さない。開いた先で操作する。 */}
-            <Show when={props.size === "normal"}>
-              <EventMenu event={props.event} withActions />
-            </Show>
+            <EventStamp event={props.event} size={props.size} withActions />
           </div>
           <NoteContent
             event={props.event}

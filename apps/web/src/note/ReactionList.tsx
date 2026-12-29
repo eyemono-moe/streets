@@ -18,6 +18,7 @@ import {
 } from "solid-js";
 import { useEventActions } from "../actions";
 import { useSending } from "../actions-mediator";
+import { useEmbedded } from "../embed/embedded";
 import ReactionPicker from "../emoji/ReactionPicker";
 import { plural, t } from "../i18n/locale";
 import { useReadLayer } from "../read-layer";
@@ -135,7 +136,7 @@ const Reactors: Component<{ users: Map<string, number> }> = (props) => (
 );
 
 /** 本文の下の絵文字チップ。左のキャレットを押すと、誰が付けたかを縦に開く。 */
-const ReactionList: Component<{ event: NostrEvent }> = (props) => {
+const Reactions: Component<{ event: NostrEvent }> = (props) => {
   const { store } = useReadLayer();
   const actions = useEventActions();
   const changed = useEngagementChanges(() => props.event.id);
@@ -228,5 +229,12 @@ const ReactionList: Component<{ event: NostrEvent }> = (props) => {
     </Show>
   );
 };
+
+/** 埋め込みでは数を出さない。貼った先のページを開くたびに、反応まで取りにいかせない。 */
+const ReactionList: Component<{ event: NostrEvent }> = (props) => (
+  <Show when={!useEmbedded()}>
+    <Reactions event={props.event} />
+  </Show>
+);
 
 export default ReactionList;
