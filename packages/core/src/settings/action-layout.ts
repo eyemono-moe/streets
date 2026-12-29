@@ -13,6 +13,7 @@ export const EVENT_ACTIONS = [
   "activity",
   "timeslip",
   "copy-link",
+  "embed",
   "details",
   "mute-event",
   "broadcast",
@@ -27,6 +28,7 @@ export type EventActionId = (typeof EVENT_ACTIONS)[number];
 const EVENT_LEVEL: ReadonlySet<EventActionId> = new Set([
   "activity",
   "copy-link",
+  "embed",
   "details",
   "mute-event",
   "broadcast",
@@ -49,6 +51,7 @@ export const defaultActionLayout = (): ActionLayout => ({
     "activity",
     "timeslip",
     "copy-link",
+    "embed",
     "details",
     "mute-event",
     "broadcast",

@@ -37,6 +37,7 @@ describe("アクション欄の並びの保存", () => {
       ...layout.menu,
       "pin",
       "timeslip",
+      "embed",
       "mute-event",
       "broadcast",
     ]);
@@ -73,6 +74,7 @@ describe("アクション欄の並びの保存", () => {
       "pin",
       "timeslip",
       "copy-link",
+      "embed",
       "mute-event",
       "broadcast",
     ]);
@@ -91,6 +93,7 @@ describe("投稿のメニューに入れる操作", () => {
       "activity",
       "timeslip",
       "copy-link",
+      "embed",
       "details",
       "mute-event",
       "broadcast",
@@ -166,6 +169,7 @@ describe("アクション欄の並べ替え", () => {
       "zap",
       "timeslip",
       "copy-link",
+      "embed",
       "details",
       "mute-event",
       "broadcast",
@@ -196,7 +200,7 @@ describe("アクション欄の並べ替え", () => {
 
   it("欄の最後へ入れても、入れたものは押し出さない", () => {
     const state = run([
-      { type: "action-layout/drag-start", id: "details", index: 10 },
+      { type: "action-layout/drag-start", id: "details", index: 11 },
       { type: "action-layout/drag-move", to: 6 },
       { type: "action-layout/drop" },
     ]);
@@ -243,7 +247,7 @@ describe("アクション欄の並べ替え", () => {
       "bookmark",
       "details",
     ]);
-    expect(slotsOf(toBar.layout)).toHaveLength(14);
+    expect(slotsOf(toBar.layout)).toHaveLength(15);
   });
 });
 

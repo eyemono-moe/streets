@@ -52,6 +52,7 @@ import {
   sheetItemClass,
 } from "../ui/menu";
 import { Portal } from "../ui/Portal";
+import { isOpaqueKind } from "./event-kinds";
 import {
   EVENT_ACTION_META,
   bookmarkLook,
@@ -196,6 +197,9 @@ const EventItems: Component<{
       case "copy-link":
       case "details":
         return [{ value: id, ...meta }];
+      // 暗号化したものなどは、埋め込んでも読めるものが出ない。
+      case "embed":
+        return isOpaqueKind(props.event.kind) ? [] : [{ value: id, ...meta }];
       case "repost": {
         const reposted = engagement?.().viewerReposted ?? false;
         const repost: MenuItem[] = buildRepost(props.event)
@@ -485,6 +489,9 @@ const EventMenu: Component<{
         break;
       case "copy-link":
         void ops.copyLink();
+        break;
+      case "embed":
+        void ops.copyEmbed();
         break;
       case "mute-event":
         ops.toggleMute();

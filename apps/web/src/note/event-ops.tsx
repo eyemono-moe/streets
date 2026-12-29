@@ -2,10 +2,12 @@ import {
   buildActivityColumn,
   buildTimeslipColumn,
 } from "@streets/core/deck/column-presets";
+import { embedHtml } from "@streets/core/embed/embed-html";
 import { threadMuteTarget } from "@streets/core/moderation/mute-list";
 import type { NostrEvent } from "@streets/core/nostr/event";
 import { canBookmark, canPin } from "@streets/core/nostr/event-actions";
 import { encodeEventPointer } from "@streets/core/nostr/event-pointer";
+import { parseProfile, profileLabel } from "@streets/core/nostr/profile";
 import type { ReactionInput } from "@streets/core/nostr/reaction";
 import { relaysSeenOn } from "@streets/core/read/seen-relays";
 import type { EventActionId } from "@streets/core/settings/action-layout";
@@ -14,7 +16,7 @@ import { eventEngagements } from "@streets/core/view/event-engagements";
 import { type JSX, Match, Switch, createMemo, createSignal } from "solid-js";
 import { useAppWindow } from "../app-window";
 import { defaultReaction } from "../default-reaction-setting";
-import { t } from "../i18n/locale";
+import { locale, t } from "../i18n/locale";
 import { lazyPart } from "../lazy-part";
 import { useLoginGate } from "../login-gate";
 import { useReadLayer } from "../read-layer";
@@ -93,6 +95,12 @@ export const EVENT_ACTION_META: Record<
     },
     icon: "i-material-symbols:link-rounded",
   },
+  embed: {
+    get label() {
+      return t("note.eventActions.embed");
+    },
+    icon: "i-material-symbols:code-blocks-outline-rounded",
+  },
   details: {
     get label() {
       return t("note.eventActions.details");
@@ -154,6 +162,21 @@ export const useEventLevelOps = (event: () => NostrEvent) => {
           entry.target.type === target().type &&
           entry.target.value === target().value,
       );
+  const pointer = () =>
+    encodeEventPointer(event(), relaysSeenOn(store, event().id));
+  const nameOf = (pubkey: string) => {
+    const latest = store.latestReplaceable(0, pubkey);
+    return profileLabel(latest && parseProfile(latest.content), pubkey);
+  };
+  const copy = async (text: string, copied: string, failed: string) => {
+    try {
+      await appWindow.navigator.clipboard.writeText(text);
+      notifySuccess(copied);
+    } catch (cause) {
+      // 非セキュアな接続や権限拒否で失敗する。黙って何も起きないと壊れて見える。
+      notifyError(cause, failed);
+    }
+  };
   return {
     /** ミュートの一覧を読めていない間は、押せない見た目にする。 */
     canMute: mutes !== undefined,
@@ -178,19 +201,28 @@ export const useEventLevelOps = (event: () => NostrEvent) => {
         type: "deck/add-column",
         column: buildTimeslipColumn(event().created_at),
       }),
-    copyLink: async () => {
-      const uri = `nostr:${encodeEventPointer(
-        event(),
-        relaysSeenOn(store, event().id),
-      )}`;
-      try {
-        await appWindow.navigator.clipboard.writeText(uri);
-        notifySuccess(t("note.eventActions.linkCopied"));
-      } catch (cause) {
-        // 非セキュアな接続や権限拒否で失敗する。黙って何も起きないと壊れて見える。
-        notifyError(cause, t("note.eventActions.linkCopyFailed"));
-      }
-    },
+    copyLink: () =>
+      copy(
+        `nostr:${pointer()}`,
+        t("note.eventActions.linkCopied"),
+        t("note.eventActions.linkCopyFailed"),
+      ),
+    /** ほかのサイトに貼る HTML をコピーする。 */
+    copyEmbed: () =>
+      copy(
+        embedHtml({
+          event: event(),
+          entity: pointer(),
+          origin: window.location.origin,
+          authorName: nameOf(event().pubkey),
+          date: new Intl.DateTimeFormat(locale(), {
+            dateStyle: "medium",
+          }).format(event().created_at * 1000),
+          nameOf,
+        }),
+        t("note.eventActions.embedCopied"),
+        t("note.eventActions.embedCopyFailed"),
+      ),
   };
 };
 
